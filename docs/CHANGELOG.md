@@ -12,6 +12,23 @@
   `details` and still widens the total stdev. Applies to MLB totals too. Test:
   `test_weather_never_shifts_total_fair_value`.
 
+## 2026-12-02 -- ER-02b: three closed rows corrected
+
+- `audit-fills` over the 31 closed resting/partial/cancelled rows: 0 under-booked, 30 unreadable (the
+  venue 404s older orders by id). A read-only cross-check against `/portfolio/fills` and
+  `/portfolio/settlements` found two rows the venue filled that the log closed at 0 contracts:
+  `KXNHLTOTAL-26OCT03OTTTOR-6` (3 YES, $1.71, lost) and `KXNFLSPREAD-26NOV01NEMIA-MIA4` (9 YES, venue
+  cost $1.62 at 18c against the 15c entry price, plus the $0.093 fee, lost).
+- A ledger check (settlement payout larger than the booked contracts) found
+  `KXNHLTOTAL-26JUN11VGKCAR-5`: an $8.00 payout booked with 0 contracts and no cost. Cost booked at the
+  entry price, 8 x 57c = $4.56; the venue no longer serves that fill.
+- Owner-approved: all three corrected in `kalshi_trades.json` and `kalshi_settlements.json` with a
+  `ledger_correction` note, under the ledger lock, backups beside each file. Net P&L moves by -$7.89
+  (+$38.38 to +$30.49). Afterwards `audit-fills` reports 0 under-booked, 27 unreadable; those rows
+  closed before 2026-09-26, the oldest record the venue still serves.
+
+---
+
 ## 2026-11-27 -- AGENTS.md is the only agent doc
 
 - `CLAUDE.md` is gone: Claude Code reads `AGENTS.md` directly, and its Claude-only notes are the closing *Claude Code only* section of `AGENTS.md`.
