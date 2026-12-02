@@ -2283,3 +2283,25 @@ class TestRulesWordingDriftFixes:
             "Washington vs UC Davis college football game originally scheduled for Oct 3, 2026"
         }
         assert extract_event_teams(m) == ("Eastern Washington", "UC Davis")
+
+
+def test_weather_never_shifts_total_fair_value(monkeypatch):
+    # Books already price the forecast; weather may widen stdev, not move P(over).
+    import edge_detector as ed
+
+    ev = _totals_event("Jacksonville Jaguars", "Chicago Bears", 45.5, 1.90, "2099-12-06T18:00:00Z")
+    monkeypatch.setattr(ed, "find_market_event", lambda m, evs: ev)
+    monkeypatch.setattr(ed, "_refresh_event_if_live", lambda e, m: e)
+    market = {
+        "ticker": "KXNFLTOTAL-99DEC06JACCHI-41",
+        "floor_strike": 40.5,
+        "yes_ask_dollars": "0.68",
+        "yes_bid_dollars": "0.67",
+        "no_ask_dollars": "0.33",
+    }
+    rain = {"scoring_impact": {"adjustment": -0.1, "stdev_adjustment": 0.0, "reason": "rain"}}
+    dry = ed.detect_edge_total(market, [ev])
+    wet = ed.detect_edge_total(market, [ev], weather_data=rain)
+    assert dry is not None and wet is not None
+    assert wet.fair_value == pytest.approx(dry.fair_value)
+    assert wet.details["weather_adjustment"] == -0.1

@@ -391,6 +391,11 @@ Standing rules — do not reverse them without new settled evidence.
   bookmaker is only as fresh as its stalest market. Still fails closed when nothing is
   dateable. **Fixtures must model the per-event shape too**; every one modelling only the
   sport-level shape is why this went unseen. *CHANGELOG 2026-08-31 (S19).*
+- **Weather never moves a total's fair value; it only widens the stdev.** The mean is inferred
+  from book totals, which already price the forecast, so a flat probability shift counted it
+  twice and only ever toward the under: it was the whole edge on every open NFL under on
+  2026-12-02. Reintroduce a weather mean shift only with settled evidence that books underprice
+  weather. *CHANGELOG 2026-12-02.*
 - **The sports composite caps `high` to the `medium` weight** (`{low:3, medium:6, high:6}`) — at equal claimed edge, High underperformed Medium. The `high` *label* is retained because Gate 4.6 still uses it. **Futures keep `high: 9`** — that evidence is Kalshi sports only, and there is no settled futures data yet. *CHANGELOG 2026-06-24 (C4).*
 
 ---

@@ -2,6 +2,16 @@
 
 ---
 
+## 2026-12-02 -- Weather no longer shifts totals fair value
+
+- `detect_edge_total` added the forecast's `adjustment` (-0.04 wind, -0.06 rain, ...) straight onto
+  P(over), on top of book totals that already price the forecast. It counted weather twice and
+  could only ever favour the under. The 3 open NFL unders (JAC@CHI 40.5, WAS@TEN 39.5, HOU@PIT 32.5,
+  all 5-6 points under the book line) cleared the floor only through it: without it their NO
+  edges are 0.026 / 0.042 / ~0.068 against a ~0.075 effective floor. Weather is still recorded in
+  `details` and still widens the total stdev. Applies to MLB totals too. Test:
+  `test_weather_never_shifts_total_fair_value`.
+
 ## 2026-11-27 -- AGENTS.md is the only agent doc
 
 - `CLAUDE.md` is gone: Claude Code reads `AGENTS.md` directly, and its Claude-only notes are the closing *Claude Code only* section of `AGENTS.md`.

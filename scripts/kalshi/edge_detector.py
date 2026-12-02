@@ -2268,29 +2268,16 @@ def detect_edge_total(
         if details.get("n_books", 0) < min_books:
             confidence = "low"
 
-    # Weather fair-value adjustment for outdoor sports (NFL, MLB)
-    # (stdev adjustment was already applied above in the compound stdev_adj)
+    # Weather is recorded, never added to fair value: the book totals the mean is
+    # inferred from already price the forecast, so shifting P(over) counted it
+    # twice and only ever toward the under (it alone made every NFL under of
+    # 2026-12-01/02 clear the floor). Only the stdev widening above applies.
     if weather_data and weather_data.get("scoring_impact"):
         impact = weather_data["scoring_impact"]
-        adj = impact["adjustment"]
-        if adj != 0:
-            # Weather reduces scoring → adjust fair value for OVER bets down
-            # For YES (over), lower fair value; for NO (under), higher fair value
-            if side == "yes":
-                fair = max(0.01, fair + adj)  # adj is negative = reduces over prob
-            else:
-                fair = min(0.99, fair - adj)  # inverse for under
-            edge = fair - market_price
+        if impact.get("adjustment", 0) != 0:
             details["weather"] = weather_data
-            details["weather_adjustment"] = adj
+            details["weather_adjustment"] = impact["adjustment"]
             details["weather_stdev_adj"] = impact.get("stdev_adjustment", 0.0)
-            log.info(
-                "Weather adjustment for %s: %+.1f%% fair, %+.2f stdev (%s)",
-                ticker,
-                adj * 100,
-                impact.get("stdev_adjustment", 0.0),
-                impact["reason"],
-            )
 
     # Pitcher matchup signal for MLB totals
     if pitcher_data and pitcher_data.get("matchup_quality") != "unknown":
