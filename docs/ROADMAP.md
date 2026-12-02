@@ -31,7 +31,7 @@ Mike can do. Each item keeps its ID in bold and its effort (XS to L) in italics 
 
 > [!NOTE]
 > **Where we are, 2026-11-18.** The 2026-11-16 audit is closed except for the B5 de-vig switch,
-> which waits on settled futures, and the owner's `audit-fills` review before S15 (ER-02b). Next by order: the money-path defects (B2, M2, K2), then S10 and the S15 checkpoint
+> which waits on settled futures, and the owner's `audit-fills` review before S15 (ER-02b, done 2026-12-02). Next by order: the money-path defects (B2, M2, K2), then S10 and the S15 checkpoint
 > around 2026-12-09.
 
 ## 🧭 Phase 0: Build and live trading (done 2026-03-22)
@@ -98,7 +98,7 @@ One item per PR, titled `fix(ER-xx): …`.
 - [x] **ER-24** (P2) **The ops deck published live-trading posture from the public repo.** *(effort M)* — done 2026-11-18 (#413): stripped in place; it keeps the schedule view and links the public page. Pinned by `tests/test_site.py`.
 - [x] **ER-34** (P2) **Revoke the retired Polymarket credentials** and delete their lines from the live `.env`. Done when the venue shows the key revoked and `doctor.py` still passes. *(effort XS)* — done 2026-11-18 by the owner: the key revoked at Polymarket and the `POLYMARKET_*` lines deleted from the live `.env`; `doctor.py` still passes.
 - [x] **ER-26b** **Revoke the aX platform tokens** left from the retired agent roster, and retire the user-scope `edge-radar-coordination` skill (ER-26). *(effort XS)* — done 2026-11-18: tokens revoked by the owner; the skill removed from every agent CLI's user skills folder.
-- [ ] **ER-02b** **Before S15, review `kalshi_settler.py audit-fills`** (read-only) and correct the closed rows it names. *(effort S)* 🔒 Needs owner
+- [x] **ER-02b** **Before S15, review `kalshi_settler.py audit-fills`** (read-only) and correct the closed rows it names. *(effort S)* 🔒 Needs owner — done 2026-12-02: `audit-fills` named none (30 unreadable), but the venue's fills and settlement history found 2 under-booked rows and a ledger check found 1 payout booked with no cost; the owner approved all three (net P&L −$7.89, both logs, backups kept). 27 rows closed before 2026-09-26 stay unverifiable: the venue no longer serves their orders, fills or settlements
 
 ### 🩹 Money-path defects: fix next
 
