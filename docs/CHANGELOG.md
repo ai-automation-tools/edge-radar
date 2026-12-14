@@ -2,6 +2,15 @@
 
 ---
 
+## 2026-12-14 -- Boolean knobs fail loudly on a typo
+
+- `app/config.py` `_bool()` read any value outside `true/1/yes/on` as False, so `DRY_RUN=ture`
+  meant **live trading**. Booleans now accept only `true/1/yes/on` and `false/0/no/off` (any case,
+  surrounding spaces ignored); anything else raises `ValueError` at config load, like `_int` and
+  `_float` already did. Unset or blank still means the default (`DRY_RUN` stays true). Covers every
+  bool knob and `CROSS_CATEGORY_DEDUP_<SPORT>`. Tests: `test_dry_run_typo_raises_instead_of_going_live`
+  and its neighbours in `tests/test_config.py`.
+
 ## 2026-12-02 -- Weather no longer shifts totals fair value
 
 - `detect_edge_total` added the forecast's `adjustment` (-0.04 wind, -0.06 rain, ...) straight onto
