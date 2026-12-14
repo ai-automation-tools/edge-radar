@@ -23,6 +23,7 @@ from typing import Iterable
 # ── Coercion helpers ────────────────────────────────────────────────────────
 
 _TRUTHY = {"true", "1", "yes", "on"}
+_FALSY = {"false", "0", "no", "off"}
 _CONFIDENCE_LEVELS = {"low", "medium", "high"}
 _LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 # Sports that can carry a `MIN_EDGE_THRESHOLD_<SPORT>` / `SERIES_DEDUP_HOURS_<SPORT>`
@@ -62,11 +63,27 @@ _SUPPORTED_SPORTS: tuple[str, ...] = (
 _FLOOR_CATEGORIES: tuple[str, ...] = ("game", "spread", "total")
 
 
+def _parse_bool(name: str, raw: str) -> bool:
+    """Strict: an unrecognised value raises instead of reading as False.
+
+    Reading it as False made `DRY_RUN=ture` mean live trading.
+    """
+    value = raw.strip().lower()
+    if value in _TRUTHY:
+        return True
+    if value in _FALSY:
+        return False
+    raise ValueError(
+        f"{name}={raw!r} is not a valid boolean "
+        f"(use one of: {', '.join(sorted(_TRUTHY | _FALSY))})"
+    )
+
+
 def _bool(name: str, default: bool) -> bool:
     raw = os.getenv(name)
-    if raw is None or raw == "":
+    if raw is None or raw.strip() == "":
         return default
-    return raw.strip().lower() in _TRUTHY
+    return _parse_bool(name, raw)
 
 
 def _float(name: str, default: float) -> float:
@@ -398,8 +415,8 @@ class PerSportOverrides:
                     pass
 
             raw_xcat = os.getenv(f"CROSS_CATEGORY_DEDUP_{sport.upper()}")
-            if raw_xcat is not None and raw_xcat != "":
-                cross_cat[sport] = raw_xcat.strip().lower() in _TRUTHY
+            if raw_xcat is not None and raw_xcat.strip() != "":
+                cross_cat[sport] = _parse_bool(f"CROSS_CATEGORY_DEDUP_{sport.upper()}", raw_xcat)
         return cls(
             min_edge=min_edge,
             series_dedup_hours=series_dedup,

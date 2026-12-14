@@ -12,7 +12,6 @@ from unittest.mock import patch
 from app.config import (
     Config,
     KalshiCredentials,
-    OddsApiCredentials,
     RiskLimits,
     GateThresholds,
     KellyConfig,
@@ -24,6 +23,7 @@ from app.config import (
 
 
 # ── Coercion contract ───────────────────────────────────────────────────────
+
 
 class TestTypeCoercion:
     """Every field comes back as the declared dataclass type, not str."""
@@ -50,12 +50,16 @@ class TestTypeCoercion:
         # Lists
         assert isinstance(cfg.odds.keys, list)
 
-    @patch.dict(os.environ, {
-        "MIN_EDGE_THRESHOLD": "0.07",
-        "MAX_OPEN_POSITIONS": "25",
-        "DRY_RUN": "false",
-        "ODDS_API_KEYS": "k1,k2,k3",
-    }, clear=True)
+    @patch.dict(
+        os.environ,
+        {
+            "MIN_EDGE_THRESHOLD": "0.07",
+            "MAX_OPEN_POSITIONS": "25",
+            "DRY_RUN": "false",
+            "ODDS_API_KEYS": "k1,k2,k3",
+        },
+        clear=True,
+    )
     def test_string_values_coerce_to_typed(self):
         cfg = Config.from_env()
         assert cfg.gates.min_edge_threshold == 0.07
@@ -76,6 +80,27 @@ class TestTypeCoercion:
     @patch.dict(os.environ, {"DRY_RUN": "no"}, clear=True)
     def test_dry_run_falsy_strings(self):
         assert Config.from_env().system.dry_run is False
+
+    @pytest.mark.parametrize("typo", ["ture", "treu", "y", "enabled", "flase"])
+    def test_dry_run_typo_raises_instead_of_going_live(self, typo):
+        # An unrecognised value used to read as False, i.e. live trading.
+        with patch.dict(os.environ, {"DRY_RUN": typo}, clear=True):
+            with pytest.raises(ValueError, match="DRY_RUN"):
+                Config.from_env()
+
+    @pytest.mark.parametrize("value", ["false", "0", "off", " No "])
+    def test_dry_run_explicit_falsy(self, value):
+        with patch.dict(os.environ, {"DRY_RUN": value}, clear=True):
+            assert Config.from_env().system.dry_run is False
+
+    @patch.dict(os.environ, {"DRY_RUN": "   "}, clear=True)
+    def test_dry_run_blank_keeps_safe_default(self):
+        assert Config.from_env().system.dry_run is True
+
+    @patch.dict(os.environ, {"CROSS_CATEGORY_DEDUP_MLB": "maybe"}, clear=True)
+    def test_cross_category_dedup_typo_raises(self):
+        with pytest.raises(ValueError, match="CROSS_CATEGORY_DEDUP_MLB"):
+            Config.from_env()
 
     @patch.dict(os.environ, {"ODDS_API_KEYS": "  k1  ,  ,k2,"}, clear=True)
     def test_list_strips_and_skips_empties(self):
@@ -105,6 +130,7 @@ class TestTypeCoercion:
 
 
 # ── Default values match documented behavior ───────────────────────────────
+
 
 class TestDocumentedDefaults:
     """Lock the defaults that risk-gate code depends on."""
@@ -169,15 +195,20 @@ class TestDocumentedDefaults:
 
 # ── Per-sport overrides ─────────────────────────────────────────────────────
 
+
 class TestPerSportOverrides:
     @patch.dict(os.environ, {}, clear=True)
     def test_no_overrides_when_unset(self):
         assert PerSportOverrides.from_env().min_edge == {}
 
-    @patch.dict(os.environ, {
-        "MIN_EDGE_THRESHOLD_NBA": "0.12",
-        "MIN_EDGE_THRESHOLD_NCAAB": "0.10",
-    }, clear=True)
+    @patch.dict(
+        os.environ,
+        {
+            "MIN_EDGE_THRESHOLD_NBA": "0.12",
+            "MIN_EDGE_THRESHOLD_NCAAB": "0.10",
+        },
+        clear=True,
+    )
     def test_only_set_sports_appear(self):
         overrides = PerSportOverrides.from_env()
         assert overrides.min_edge == {"nba": 0.12, "ncaab": 0.10}
@@ -203,10 +234,14 @@ class TestPerSportOverrides:
     def test_series_dedup_no_overrides_when_unset(self):
         assert PerSportOverrides.from_env().series_dedup_hours == {}
 
-    @patch.dict(os.environ, {
-        "SERIES_DEDUP_HOURS_MLB": "72",
-        "SERIES_DEDUP_HOURS_NHL": "72",
-    }, clear=True)
+    @patch.dict(
+        os.environ,
+        {
+            "SERIES_DEDUP_HOURS_MLB": "72",
+            "SERIES_DEDUP_HOURS_NHL": "72",
+        },
+        clear=True,
+    )
     def test_series_dedup_only_set_sports_appear(self):
         overrides = PerSportOverrides.from_env()
         assert overrides.series_dedup_hours == {"mlb": 72, "nhl": 72}
@@ -215,10 +250,14 @@ class TestPerSportOverrides:
     def test_series_dedup_invalid_value_skipped_silently(self):
         assert PerSportOverrides.from_env().series_dedup_hours == {}
 
-    @patch.dict(os.environ, {
-        "MIN_EDGE_THRESHOLD_NBA": "0.12",
-        "SERIES_DEDUP_HOURS_MLB": "72",
-    }, clear=True)
+    @patch.dict(
+        os.environ,
+        {
+            "MIN_EDGE_THRESHOLD_NBA": "0.12",
+            "SERIES_DEDUP_HOURS_MLB": "72",
+        },
+        clear=True,
+    )
     def test_min_edge_and_series_dedup_load_independently(self):
         """Setting one override doesn't suppress the other."""
         overrides = PerSportOverrides.from_env()
@@ -253,10 +292,14 @@ class TestPerSportOverrides:
         assert cfg.cross_category_dedup_for("NBA") is True  # case-insensitive
         assert cfg.cross_category_dedup_for(None) is False
 
-    @patch.dict(os.environ, {
-        "CROSS_CATEGORY_DEDUP": "true",
-        "CROSS_CATEGORY_DEDUP_NBA": "false",
-    }, clear=True)
+    @patch.dict(
+        os.environ,
+        {
+            "CROSS_CATEGORY_DEDUP": "true",
+            "CROSS_CATEGORY_DEDUP_NBA": "false",
+        },
+        clear=True,
+    )
     def test_cross_category_sport_can_override_global_off(self):
         """Per-sport `false` must override a global `true` (R9 pattern parity)."""
         cfg = Config.from_env()
@@ -267,6 +310,7 @@ class TestPerSportOverrides:
 
 
 # ── Validation ──────────────────────────────────────────────────────────────
+
 
 class TestValidate:
     @patch.dict(os.environ, {"UNIT_SIZE": "150", "MAX_BET_SIZE": "50"}, clear=True)
@@ -336,6 +380,7 @@ class TestValidate:
 
 
 # ── Memoization ─────────────────────────────────────────────────────────────
+
 
 class TestMemoization:
     def setup_method(self):
