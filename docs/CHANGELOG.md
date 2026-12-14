@@ -2,6 +2,14 @@
 
 ---
 
+## 2026-12-14 -- Upstream check: K3 queued (settlement `value`/`revenue` deprecated)
+
+- Kalshi's 2026-12-03 changelog deprecates the integer-cent `value` and `revenue` on
+  `GET /portfolio/settlements` in favour of `value_dollars` / `revenue_dollars` (no removal date).
+  `kalshi_settler.py` still reads the integer fields first. Queued as ROADMAP **K3** (money path,
+  no code change). Every other row re-checked, nothing else drifted; the fee-schedule PDF returned
+  429 again and was not read.
+
 ## 2026-12-14 -- Boolean knobs fail loudly on a typo
 
 - `app/config.py` `_bool()` read any value outside `true/1/yes/on` as False, so `DRY_RUN=ture`
