@@ -21,23 +21,23 @@ source. `—` means never checked.
 
 | Upstream | What the code assumes | Code | Check at | Last checked |
 |:---|:---|:---|:---|:---|
-| **The Odds API v4** | `api.the-odds-api.com/v4`; the per-event endpoint puts `last_update` on markets, not bookmakers (S19), and the docs now call the sport-level bookmaker `last_update` deprecated (read 2026-11-16), so `_bookmaker_last_update()` must keep its market-timestamp fallback; monthly per-key quota, keys rotated by `check_odds_keys.py` | `scripts/kalshi/edge_detector.py`, `futures_edge.py`, `scripts/shared/check_odds_keys.py` | the-odds-api.com/liveapi/guides/v4/ | 2026-11-16 |
-| **ESPN site API** *(unofficial, undocumented)* | `site.api.espn.com/apis/site/v2/sports/…` and `/apis/v2/sports/…` return the shapes the parsers read | `scripts/shared/line_movement.py`, `rest_days.py`, `team_stats.py` | No official docs. Check with one live unauthenticated GET per endpoint and compare the keys the parser reads | 2026-11-16 |
-| **MLB Stats API** *(public, undocumented)* | `statsapi.mlb.com/api/v1` standings and pitcher endpoints | `scripts/shared/pitcher_stats.py`, `team_stats.py` | One live GET; github.com/toddrob99/MLB-StatsAPI tracks changes | 2026-11-16 |
-| **NHL web API** *(public, undocumented)* | `api-web.nhle.com/v1/standings/now` | `scripts/shared/team_stats.py` | One live GET | 2026-11-16 |
-| **NWS API** | `api.weather.gov/gridpoints/…`; requires a `User-Agent` header | `scripts/shared/sports_weather.py` | weather.gov/documentation/services-web-api | 2026-11-16 |
+| **The Odds API v4** | `api.the-odds-api.com/v4`; the per-event endpoint puts `last_update` on markets, not bookmakers (S19), and the docs now call the sport-level bookmaker `last_update` deprecated (read 2026-11-16), so `_bookmaker_last_update()` must keep its market-timestamp fallback; monthly per-key quota, keys rotated by `check_odds_keys.py` | `scripts/kalshi/edge_detector.py`, `futures_edge.py`, `scripts/shared/check_odds_keys.py` | the-odds-api.com/liveapi/guides/v4/ | 2026-12-14 |
+| **ESPN site API** *(unofficial, undocumented)* | `site.api.espn.com/apis/site/v2/sports/…` and `/apis/v2/sports/…` return the shapes the parsers read | `scripts/shared/line_movement.py`, `rest_days.py`, `team_stats.py` | No official docs. Check with one live unauthenticated GET per endpoint and compare the keys the parser reads | 2026-12-14 |
+| **MLB Stats API** *(public, undocumented)* | `statsapi.mlb.com/api/v1` standings and pitcher endpoints | `scripts/shared/pitcher_stats.py`, `team_stats.py` | One live GET; github.com/toddrob99/MLB-StatsAPI tracks changes | 2026-12-14 |
+| **NHL web API** *(public, undocumented)* | `api-web.nhle.com/v1/standings/now` | `scripts/shared/team_stats.py` | One live GET | 2026-12-14 |
+| **NWS API** | `api.weather.gov/gridpoints/…`; requires a `User-Agent` header | `scripts/shared/sports_weather.py` | weather.gov/documentation/services-web-api | 2026-12-14 |
 
 ## Notifications
 
 | Upstream | What the code assumes | Code | Check at | Last checked |
 |:---|:---|:---|:---|:---|
-| **Resend** | REST `POST /emails` over `requests`, no SDK | `scripts/schedulers/automation/send_report_email.py` | resend.com/docs and resend.com/changelog | 2026-11-16 |
+| **Resend** | REST `POST /emails` over `requests`, no SDK | `scripts/schedulers/automation/send_report_email.py` | resend.com/docs and resend.com/changelog | 2026-12-14 |
 
 ## Runtime and libraries
 
 | Upstream | What the code assumes | Where | Check at | Last checked |
 |:---|:---|:---|:---|:---|
-| **Python** | 3.11+ | `pyproject.toml`, `AGENTS.md` | devguide.python.org/versions (EOL dates) | 2026-11-16 |
-| **`requests`, `cryptography`, `numpy`, `scipy`, `rich`, `filelock`, `markdown-it-py`** | Exact, hashed pins in `requirements.txt` (built from `requirements.in` with `make lock`); `cryptography` does the RSA-PSS signing | `requirements.in`, `requirements.txt` | PyPI release pages. Flag breaking majors and security advisories only | 2026-11-16 |
+| **Python** | 3.11+ | `pyproject.toml`, `AGENTS.md` | devguide.python.org/versions (EOL dates) | 2026-12-14 |
+| **`requests`, `cryptography`, `numpy`, `scipy`, `rich`, `filelock`, `markdown-it-py`** | Exact, hashed pins in `requirements.txt` (built from `requirements.in` with `make lock`); `cryptography` does the RSA-PSS signing | `requirements.in`, `requirements.txt` | PyPI release pages. Flag breaking majors and security advisories only | 2026-12-14 |
 
 *Planned, not built* (no row until code exists): Alpaca, Coinbase, Manifold.
