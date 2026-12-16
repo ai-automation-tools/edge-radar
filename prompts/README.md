@@ -85,4 +85,4 @@ Outright/futures markets priced via N-way de-vigging. Edges are small (0.5–2% 
 - **Opt-in gate:** in-progress games need `ALLOW_LIVE_BETS=true`.
 - **Config changes need a restart** of any long-running host process — gate thresholds snapshot at import time. The CLI always re-reads `.env`.
 
-See `AGENTS.md` for the full gate list, risk limits, and `.env` reference.
+See `AGENTS.md` for the full gate list and `.env.example` for risk limits and every `.env` knob.

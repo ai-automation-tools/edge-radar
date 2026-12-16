@@ -66,7 +66,7 @@ Fair value is a sport-specific normal-CDF model over a weighted-median consensus
 
 ### 22 Risk Gates
 
-Every order runs the gates in order. Gates 2b, 8 and 9 trim the size; every other gate rejects. The thresholds live in `.env`, and the defaults are in the [`AGENTS.md`](AGENTS.md) gate table.
+Every order runs the gates in order. Gates 2b, 8 and 9 trim the size; every other gate rejects. The thresholds live in `.env`; the code defaults, each with its reason, are in [`.env.example`](.env.example). The gate list itself is the [`AGENTS.md`](AGENTS.md) table.
 
 | # | Gate | Action |
 |:-:|:-----|:-------|
@@ -161,6 +161,7 @@ Expand any section for copy-paste CLI examples by workflow.
 python scripts/scan.py sports --filter nhl
 python scripts/scan.py sports --filter mlb --execute --unit-size 1 --max-bets 10
 python scripts/scan.py sports --filter mlb --date tomorrow --exclude-open
+python scripts/scan.py sports --unit-size 1 --max-bets 5 --budget 10% --date today --exclude-open --execute
 python scripts/scan.py sports --filter nba --save
 ```
 </details>
