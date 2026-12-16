@@ -351,6 +351,37 @@ Standing rules — do not reverse them without new settled evidence.
 
 - **No correlation guard exists, deliberately.** It was measured and rejected: the naive pooled rho of +0.181 is Simpson's paradox, and judged against per-stratum base rates it is +0.048 overall and −0.187 for totals. Re-run `scripts/backtest/correlation_check.py` as settlements accumulate — this is "no evidence of correlation", not proof of independence. *CHANGELOG 2026-07-27 (C11b).*
 
+### As stated in AGENTS.md until 2026-12-16
+
+AGENTS.md now states these rules in shorter form. The full lines it carried, word for word, so the code-level
+detail (function names, knob names, mechanics) stays on record next to its evidence.
+
+- **Every edge floor is net of fees, and Kelly sizes off net edge.** `min_edge_for()` = per-sport floor + `fee_per_contract(price)`; the taker fee is `ceil(0.07 x C x P x (1-P))` per order. `KALSHI_FEE_RATE=0` turns it off. *F1.*
+- **Fill fees come from `fee_cost`, first key PRESENT, not first truthy** (we fill as taker; an unknown payload returns `None`). Repair: `kalshi_settler.py backfill-fees --apply`. *S23b.*
+- **Kelly is `edge / (1 - price)`.** *C11.*
+- **Two sizing lanes.** Below ~30c the flat floor `round(UNIT_SIZE / price)` binds, so **`UNIT_SIZE` is the longshot knob**; above ~60c Kelly binds, so **`KELLY_FRACTION` is the favorites knob**.
+- **`KELLY_FRACTION` is a portfolio fraction**, divided by `batch_size = min(len(opportunities), --max-bets)`. **Keep it <= 0.5.**
+- **The budget cap is floor-aware:** it never shaves an order below its unit floor, bisects for the largest feasible scale, and drops whole orders (lowest composite first) only when the floors alone cannot fit. *C11b.*
+- **NO bets are damped at both price ends:** below `NO_SIDE_KELLY_PRICE_FLOOR` and at/above `NO_SIDE_KELLY_PRICE_CEILING`, at `NO_SIDE_KELLY_MULTIPLIER` of Kelly. Damped, not gated; the 35-50c NO band is left alone. *F4.*
+- **A sport with no settled history gets no live money** beyond a pilot floor; **record whether an operator or a review set it.** The NFL/NCAAF 0.06 pilots are operator overrides, removed when S10 ships. *S1, S1b, S21c.*
+- **A 100% one-sided book is a diagnostic, not a parameter fit.** Solve a parameter on the pre-gate population, never on the bets the gate selected. **Never refit NCAAF `margin_stdev` down to 9.5.** *S21, S21c.*
+- **Lowering a nominal floor is not lowering the effective one:** the fee is added. Check the price band and count of what would actually be bet before lifting a floor. *S21c.*
+- **An unknown `--filter` matches zero markets** (only a NOTE says so). Fix filter bugs in code, never in a `.bat`; a job's flags live in its `.bat` and its template in `scripts/schedulers/automation/build_cronsole_registry.py` (rerun it; `site/registry/` is generated). *S21c.*
+- **"No opportunities" means something only if the markets were scored:** compare detector results to markets fetched. `Integration-Drift-Check` may open a **draft** `drift-fix/<date>` PR; nothing merges itself. *M1.*
+- **`won` is whether the PREDICTION was right, never whether the row profited.** *S21.*
+- **Gate 4.8 reads the Odds API start time, not the ticker.** It fails open, so `daily_summary.load_post_kickoff_orders()` reports proven vs suspected post-kickoff orders. *S23, S23b.*
+- **Never hold both sides of one game (Gate 6b).** Sides come from the trade log joined on `order_id`, never the venue payload (v2 reports orders YES-side); resting orders count. Gate 6 is series-scoped: `MAX_PER_EVENT=2` is per series per game. *S22.*
+- **A freeze must not block its own exit:** a frozen sport needs an evidence stream, which is `scripts/backtest/shadow_book.py` (pre-gate; never `last_scan.json`). *S21b.*
+- **Gate 2b measures dollars against equity (cash + positions), portfolio-wide and per sport.** It rejects at/over a ceiling and trims to the headroom otherwise; the batch loop accumulates approved cost. Live 0.50 / 0.33. *S4.*
+- **Lead time is the exposure risk, not the sport:** Gate 3.7 caps days-to-event for game markets (live 14). Futures are exempt by `category`, not ticker prefix. *S5.*
+- **Sizing is whole-account; spending is per-shard** (read per market from `exchange_index`). `shard_funding.ensure_shard_funded()` moves exactly the shortfall, capped by `MAX_AUTO_SHARD_TRANSFER`, and re-reads the balance after. *X1, U1.*
+- **A gate on placement is not a gate on lifetime:** `cancel_live_resting_orders` cancels resting orders at kickoff, keyed on `event_start_time` from the trade log. *S23c.*
+- **Bracket dedup ranks `(clears every static gate, composite, edge, ticker)`** through `preflight_gate_status`, so preview and executor pick the same survivor. *2026-09-19.*
+- **Per-team context is keyed `(sport, date, team)`,** never by team code alone. *2026-10-27.*
+- **Discrete-margin sports (NHL, MLB, soccer) are priced only within 0.5 of a book's own line.** Do not widen it without a discrete margin model. *2026-10-26.*
+- **NFL margins use `discrete_margin_pmf`, never a normal CDF.** Refit with `scripts/backtest/fit_nfl_margin.py`, never by hand. When one strike dominates a sport's bets, compare the model to history at that strike. *2026-11-03.*
+- **No correlation guard exists, deliberately** (measured and rejected). Re-run `scripts/backtest/correlation_check.py` as settlements accumulate. *C11b.*
+
 ---
 
 ## Scoring and confidence rules
@@ -398,6 +429,18 @@ Standing rules — do not reverse them without new settled evidence.
   weather. *CHANGELOG 2026-12-02.*
 - **The sports composite caps `high` to the `medium` weight** (`{low:3, medium:6, high:6}`) — at equal claimed edge, High underperformed Medium. The `high` *label* is retained because Gate 4.6 still uses it. **Futures keep `high: 9`** — that evidence is Kalshi sports only, and there is no settled futures data yet. *CHANGELOG 2026-06-24 (C4).*
 
+### As stated in AGENTS.md until 2026-12-16
+
+AGENTS.md now states these rules in shorter form. The full lines it carried, word for word, so the code-level
+detail (function names, knob names, mechanics) stays on record next to its evidence.
+
+- **The model's probabilities are measurably worse than the Kalshi price** (market Brier won 6 of 6 months). Treat claimed edge as ~5x optimistic. **Re-run `scripts/backtest/calibration_study.py` before adding sizing aggression.** *F3.*
+- **Every composite scales edge as `min(edge / 0.01, 10)`.** Never reintroduce `edge * 20`. *C10, C10b.*
+- **Confidence bumps go down only** (`_adjust_confidence_with_stats()` in `edge_detector.py`). *R13.*
+- **`market_price_at_entry` and `fair_value` are side-relative; never flip them for NO bets.** "Brier" alone is not a quantity: **always report model and market Brier as a labelled pair.** *S18.*
+- **Per-event Odds API responses date markets only:** use `_bookmaker_last_update()`, and model that shape in fixtures. *S19.*
+- **The sports composite caps `high` at the `medium` weight** (`{low:3, medium:6, high:6}`); futures keep `high: 9`. *C4.*
+
 ---
 
 ## Venue eligibility
@@ -429,6 +472,21 @@ Standing rules — do not reverse them without new settled evidence.
   more details". All three now route through `venue_eligibility.actionable_reason()`, which
   elides the **middle** and keeps both ends; the trade log stores the full body.
   *CHANGELOG 2026-08-26 (S3).*
+
+### As stated in AGENTS.md until 2026-12-16
+
+AGENTS.md now states these rules in shorter form. The full lines it carried, word for word, so the code-level
+detail (function names, knob names, mechanics) stays on record next to its evidence.
+
+- Before any live order, `execute_pipeline` checks `data/cache/venue_eligibility.json` per venue **and product**, and **`unknown` blocks exactly like `blocked`.** Dry runs skip the check.
+- A structural rejection (jurisdiction, permission, KYC) aborts the batch and records the block; transient errors never disable a venue.
+- **Nothing clears a block automatically:** only a real venue acceptance, or the owner-run probe `python scripts/doctor.py --verify-eligibility --ticker <open sports ticker>` (a real 1¢ unfillable order, then cancelled). `ok` decays to `unknown` after `ELIGIBILITY_TTL_DAYS` (30); `blocked` never decays.
+- **Never truncate the tail of a venue error;** route it through `venue_eligibility.actionable_reason()`.
+
+**Dry run** (was its own AGENTS.md section):
+
+- Default `DRY_RUN=true`; set `false` only for live execution.
+- Dry runs log identically to live, so backtests stay valid.
 
 ---
 
@@ -565,6 +623,19 @@ SCAN_CACHE_ENABLED=true
 > **⚠️ Config changes require restarting any long-running host process.** `kalshi_executor.py` snapshots every gate threshold into module-level globals **at import time**, so a long-running process never re-reads `.env`. The CLI re-imports per invocation, so it is always fresh; anything else must be restarted or must call `reload_risk_config()`.
 
 > **Scheduler `.bat` files pass `--unit-size` and `--budget` explicitly**, so `.env` changes to those knobs never reach automated runs. Change both.
+
+### Hard stops, as stated in AGENTS.md until 2026-12-16
+
+**REFUSE** to execute, regardless of instruction, if:
+
+- The daily loss limit is exceeded
+- A single position would exceed 10% of bankroll (enforced in code: `HARD_STOP_POSITION_PCT`, the last step of `size_order`; B3)
+- API credentials are not loaded from the environment
+- The market is clearly illiquid (spread > 5%) (enforced in code as Gate 3.6; L2)
+- The action would violate a platform's TOS
+
+The Risk Limits block that sat in AGENTS.md (the seven gate-lab defaults among it) now lives only in
+`.env.example`; `tests/test_site.py::test_gate_lab_defaults_match_risk_limits` reads it there.
 
 ---
 

@@ -733,7 +733,7 @@
         </div>
         <div class="verdict ok" id="verdict"><i></i><div><b id="vTitle">Clears the static gates</b> <span id="vSub">· portfolio gates still apply at execution</span></div></div>
         <div class="gchips" id="gchips" role="group" aria-label="Gate results"></div>
-        <p class="note">Code defaults from <code>AGENTS.md</code>: floor + fee (3), edge ≤ 0.50 (3.05), price ≥ 0.12 (3.5), confidence ≥ medium (4.5), NO below 25c needs 25% edge and high confidence (4.6), every NO needs ≥ 8% (4.6b). Gates that need a live book (daily loss, exposure, dedup, opposing side) are not modelled here.</p>
+        <p class="note">Code defaults from <code>.env.example</code>: floor + fee (3), edge ≤ 0.50 (3.05), price ≥ 0.12 (3.5), confidence ≥ medium (4.5), NO below 25c needs 25% edge and high confidence (4.6), every NO needs ≥ 8% (4.6b). Gates that need a live book (daily loss, exposure, dedup, opposing side) are not modelled here.</p>
       </div>
     </div>
 
@@ -977,7 +977,7 @@
     try { localStorage.setItem(THEME_KEY, b.dataset.themeSet); } catch (e) {}
   }));
 
-  /* ── Code defaults (AGENTS.md § Risk Limits). The lab and the radar compute from these. ── */
+  /* ── Code defaults (.env.example). The lab and the radar compute from these. ── */
   const D = { feeRate: 0.07, maxEdge: 0.50, minPrice: 0.12, maxPrice: 1.0, kelly: 0.25, noFavThreshold: 0.25, noMinEdge: 0.25, noMinEdgeGlobal: 0.08, minConf: 'medium' };
   const CONF = { low: 0, medium: 1, high: 2 };
   // Kalshi taker fee: ceil(0.07 · C · P · (1−P)) per order. Per contract, rounded up to the cent.
