@@ -2,6 +2,17 @@
 
 ---
 
+## 2026-12-17 -- Home team on 2+3-letter matchups (first Weekly-Review-Fix PR)
+
+- `_extract_home_team_abbr` took the last two letters of a 5-letter matchup, so `SJNYI` gave `YI` and `NJBOS`
+  gave `OS`. The rest-day, sharp-money, weather and pitcher lookups for those games keyed on a team that doesn't
+  exist and found nothing. For 5-letter matchups it now checks the sport's team codes (NHL/NBA/MLB from
+  `ticker_display._SPORT_TEAM_MAPS`, NFL from `sports_weather.NFL_VENUES`) and returns the 3-letter home code when
+  the 2+3 split is valid. If a 3+2 split is also valid it keeps the old answer. Other lengths and sports with no
+  code list are unchanged. Test: `test_home_team_on_two_plus_three_letter_matchups`.
+- Found by the weekly review (2026-12-17, #1 High) and fixed by `Weekly-Review-Fix`, the first draft PR it opened
+  (#438). Diagram re-pinned by hand: the fix moved five `edge_detector.py` citations down 13 lines.
+
 ## 2026-12-17 -- Weekly-Review-Fix: draft PRs for the review's code findings
 
 - The Sunday review stays read-only (check); a separate Monday 01:00 task fixes (`Weekly-Review-Fix`,

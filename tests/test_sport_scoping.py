@@ -130,6 +130,20 @@ def test_weather_stays_in_its_own_sport_and_date(monkeypatch):
     assert seen["KXNHLTOTAL-26DEC14CHIPIT-6"] is None
 
 
+def test_home_team_on_two_plus_three_letter_matchups():
+    """2026-12-17 review #1: a 5-char matchup took its last 2 chars, so a 2-letter
+    away team at a 3-letter home team (SJNYI) gave "YI" and every rest, sharp,
+    weather and pitcher lookup missed."""
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26DEC04SJNYI-6") == "NYI"
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26DEC12NJBOS-6") == "BOS"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26JUL04SDLAD-8") == "LAD"
+    assert ed._extract_home_team_abbr("KXNFLTOTAL-26DEC14KCBUF-44") == "BUF"
+    # 3+2 and 3+3 are unchanged.
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26DEC14VANSJ-6") == "SJ"
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26NOV08VGKBUF-6") == "BUF"
+    assert ed._extract_home_team_abbr("KXNFLTOTAL-26SEP21KCSF-42") == "SF"
+
+
 def test_drift_check_flags_sport_with_odds_but_no_series(monkeypatch, tmp_path):
     """The dead European prefixes sat in "Context: no open markets" all season.
     A sport whose every series is empty while the books list games is now WARN."""
