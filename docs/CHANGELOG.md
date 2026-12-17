@@ -2,6 +2,21 @@
 
 ---
 
+## 2026-12-16 -- Scoring coverage: same-day name collisions, gate-aware top-N
+
+- `find_market_event` treated a match as yes/no, so Kalshi "Alabama at South Florida" also matched
+  "Alabama St @ West Florida" at the same tip (substring + shared "florida") and both games were
+  refused as ambiguous. 360-2,000 NCAAMB/NCAAF markets per scheduled scan went unscored since at
+  least 2026-11-26. Same-day candidates are now ranked by combined name-match strength
+  (`_matchup_strength`); a true doubleheader still ties and refuses. Warnings per run: ~2,000 -> 23
+  (all games not yet in the odds feed). Test: `test_same_day_name_collision_picks_stronger_match`.
+- `scan_all_markets` cut to `top_n` (20) by composite before any gate ran, so 1-5c "30% edge" rows
+  the price floor rejects filled every slot and a bettable edge at rank 21+ was never sized. Rows
+  that clear every static gate (`preflight_gate_status == "ok"`, the bracket-dedup key) now rank
+  first. No gate or floor changed.
+- Context: 0 bets on 12-15/12-16 is the slate, not these bugs. Re-scoring all 745 open markets on
+  12-16 left 0 clearing the static gates (NO-side 8% floor 190, price floor 234, low confidence 121).
+
 ## 2026-12-14 -- Upstream check: K3 queued (settlement `value`/`revenue` deprecated)
 
 - Kalshi's 2026-12-03 changelog deprecates the integer-cent `value` and `revenue` on
