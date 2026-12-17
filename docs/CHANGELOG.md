@@ -16,6 +16,7 @@
   first. No gate or floor changed.
 - Context: 0 bets on 12-15/12-16 is the slate, not these bugs. Re-scoring all 745 open markets on
   12-16 left 0 clearing the static gates (NO-side 8% floor 190, price floor 234, low confidence 121).
+- Homepage diagram: five `edge_detector.py` citations shifted by 16 lines, re-pinned to `ffcf8ff`.
 
 ## 2026-12-14 -- Upstream check: K3 queued (settlement `value`/`revenue` deprecated)
 
