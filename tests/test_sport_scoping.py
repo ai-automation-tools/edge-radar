@@ -95,6 +95,41 @@ def test_rest_and_sharp_data_stay_in_their_own_sport_and_date(monkeypatch):
     assert seen["KXNHLTOTAL-26OCT28BOSDAL-6"]["sharp"] == {}
 
 
+def test_weather_stays_in_its_own_sport_and_date(monkeypatch):
+    """2026-12-17 review #3: weather_cache was keyed by home team alone and read
+    before the outdoor-sport check, so an NFL spread's PIT weather reached a later
+    NHL total at PIT, and one date's weather another's."""
+    seen = {}
+
+    class _Client:
+        def get_markets(self, series_ticker=None, **_):
+            return {"markets": [m for m in markets if m["ticker"].startswith(series_ticker)]}
+
+    def _capture(market, events, weather_data=None, **_):
+        seen[market["ticker"]] = weather_data
+
+    markets = [
+        {"ticker": "KXNFLSPREAD-26DEC14CLEPIT-PIT3"},
+        {"ticker": "KXNFLTOTAL-26DEC21BALPIT-44"},
+        {"ticker": "KXNHLTOTAL-26DEC14CHIPIT-6"},
+    ]
+    monkeypatch.setattr(ed, "get_current_key", lambda: "k")
+    monkeypatch.setattr(ed, "fetch_odds_api", lambda sport, markets=None: [])
+    monkeypatch.setattr(ed, "get_line_movement", lambda sport: [])
+    monkeypatch.setattr(ed, "prefetch_rest_data", lambda sport, gd: {})
+    monkeypatch.setattr(ed, "prefetch_mlb_pitchers", lambda gd: {})
+    monkeypatch.setattr(
+        ed, "get_game_weather", lambda home, sport, gd: {"home": home, "sport": sport, "date": gd}
+    )
+    monkeypatch.setattr(ed, "detect_edge_spread", _capture)
+    monkeypatch.setattr(ed, "detect_edge_total", _capture)
+    ed.scan_all_markets(_Client(), ticker_filter="KXNFLSPREAD,KXNFLTOTAL,KXNHLTOTAL")
+
+    assert seen["KXNFLSPREAD-26DEC14CLEPIT-PIT3"]["date"] == "2026-12-14"
+    assert seen["KXNFLTOTAL-26DEC21BALPIT-44"]["date"] == "2026-12-21"
+    assert seen["KXNHLTOTAL-26DEC14CHIPIT-6"] is None
+
+
 def test_drift_check_flags_sport_with_odds_but_no_series(monkeypatch, tmp_path):
     """The dead European prefixes sat in "Context: no open markets" all season.
     A sport whose every series is empty while the books list games is now WARN."""

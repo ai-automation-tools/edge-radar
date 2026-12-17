@@ -2842,25 +2842,22 @@ def scan_all_markets(
         return rest_cache.get((sport_key, game_date, home.upper()))
 
     # Helper: fetch weather data for outdoor sports (NFL, MLB)
-    weather_cache: dict[str, dict | None] = {}
+    # Keyed by (sport, date, home) like rest_cache, with the sport check before the
+    # lookup. A flat home key handed an NFL spread's PIT weather (stdev +0.1..+0.5)
+    # to a later NHL total at PIT, and one date's weather to another. 2026-12-17.
+    weather_cache: dict[tuple[str, str, str], dict | None] = {}
 
     def _weather_for_market(ticker: str) -> dict | None:
-        home = _extract_home_team_abbr(ticker)
-        if not home:
-            return None
-        if home in weather_cache:
-            return weather_cache[home]
         sport = _sport_from_ticker(ticker)
         if sport not in ("americanfootball_nfl", "americanfootball_ncaaf", "baseball_mlb"):
-            weather_cache[home] = None
             return None
-        game_date = _extract_game_date(ticker)
-        if not game_date:
-            weather_cache[home] = None
+        home, game_date = _extract_home_team_abbr(ticker), _extract_game_date(ticker)
+        if not home or not game_date:
             return None
-        data = get_game_weather(home, sport, game_date)
-        weather_cache[home] = data
-        return data
+        key = (sport, game_date, home.upper())
+        if key not in weather_cache:
+            weather_cache[key] = get_game_weather(home, sport, game_date)
+        return weather_cache[key]
 
     # Game outcomes
     for m in categorized.get("game", []):

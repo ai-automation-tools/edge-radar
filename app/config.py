@@ -46,6 +46,7 @@ _SUPPORTED_SPORTS: tuple[str, ...] = (
     "ncaaf",
     "mls",
     "soccer",
+    "ncaawb",  # 2026-12-17: was unmapped, so no floor could reach it
     # ── previously orphaned ──
     "worldcup",
     "ufc",

@@ -2,6 +2,26 @@
 
 ---
 
+## 2026-12-17 -- Fixes from the first weekly betting-logic review
+
+From `docs/my-documents/repo-reviews/2026-12-17-betting-logic-review.md` (#2, #3, #7, plus the shadow-book half
+of #1). Each fix comes with a test that fails on the old code.
+
+- **#3 Weather cache crossed sports and dates.** `_weather_for_market` keyed `weather_cache` by home team only and
+  looked it up before the outdoor-sport check. An NFL spread's PIT weather (+0.1..+0.5 stdev) reached a later NHL
+  total at PIT, and one date's weather reached another date. It is now keyed `(sport, date, home)` like `rest_cache`,
+  with the sport check first. Test: `test_weather_stays_in_its_own_sport_and_date`.
+- **#2 `KXNCAAWB*` (women's college basketball) mapped to `ncaawb`.** No prefix matched it, so its first live bet
+  (12-10, -$0.91) went in on the global floor and the shared `unknown` exposure segment. `MIN_EDGE_THRESHOLD_NCAAWB`
+  now works. **No pilot floor is set:** per S1 the operator sets one in the live `.env` (`.env.example` suggests
+  0.08). Until then it stays on the global floor, as before.
+- **#7 Drift check requires `volume_24h_fp`.** Gate 3.6 reads it. If it went missing, `_fp_float` would read 0 and
+  a nonzero `MIN_MARKET_VOLUME_24H` would reject every market with no alarm. It was present on 945/945 live markets
+  across 5 series today.
+- **#1 (part) `shadow_book.bat` collects `KXNHLTOTAL` pre-gate**, so `total_stdev.icehockey_nhl` (2.2, never
+  fitted) can be fitted per S21c. The floor itself (0.05 operator override, revert trigger met: 25 overs, -17.6%)
+  is an operator `.env` call and is unchanged here.
+
 ## 2026-12-17 -- Weekly betting-logic review, scheduled
 
 - `/betting-logic-review` had been run by hand 4 times (08-25, 10-26, 10-27, 11-17) while the weekly audit
