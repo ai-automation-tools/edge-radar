@@ -204,7 +204,7 @@ one). With `AGENT_CLI` set in `.env`, the adapter maps these names to a provider
 | Call site | Model | Tools | Why that model |
 |:--|:--|:--|:--|
 | `scripts/kalshi/drift_autofix.py` | `opus` | Read, Grep, Glob; Edit `scripts/` and `tests/`, Write `tests/` (in a scratch worktree) | Writes code that runs on the money path |
-| `scripts/backtest/betting_audit.py` (`--analyze`) | `opus` | Read, Grep, Glob | Judges the live book's betting logic |
+| `scripts/backtest/betting_audit.py` (`--analyze`; weekly `deep`) | `opus` | Read, Grep, Glob | Judges the live book's betting logic |
 | `scripts/kalshi/integration_drift.py` | `sonnet` | Read, Grep, Glob, WebFetch, WebSearch | Read-only triage of API and docs drift |
 
 The repo's skills pin a model too, in their `SKILL.md` front matter: `edge-radar` and

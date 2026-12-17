@@ -13,10 +13,14 @@ This script runs those checks across EVERY sport each week, deterministically,
 from local data (settlement log, trade log, shadow book, logs, the latest drift
 probe). It writes nothing but its own report, places no orders, and never
 touches `.env`. With `--analyze` it appends a tool-restricted, read-only
-`claude -p` pass (the same pattern as integration_drift.py).
+`claude -p` pass (the same pattern as integration_drift.py). `--analyze deep`
+(weekly since 2026-12-17) is the full /betting-logic-review reading pass, run
+every week whatever the flags say: it saves the dated review to
+docs/my-documents/repo-reviews/ and puts its summary in the Sunday email.
 
     python scripts/backtest/betting_audit.py --save
     python scripts/backtest/betting_audit.py --save --analyze auto
+    python scripts/backtest/betting_audit.py --save --analyze deep
 
 Exit: 0 when the audit ran (the verdict is in the report), 1 if it crashed.
 """
@@ -46,6 +50,8 @@ ROOT = paths.PROJECT_ROOT
 REPORT_DIR = ROOT / "reports" / "Maintenance" / "betting-audit"
 DRIFT_DIR = ROOT / "reports" / "Maintenance" / "drift"
 STDEV_PATH = paths.DATA_DIR / "cache" / "calibration_stdevs.json"
+ODDS_DIR = paths.DATA_DIR / "cache" / "odds"
+REVIEW_DIR = ROOT / "docs" / "my-documents" / "repo-reviews"  # gitignored audit history
 
 # Rest-day data is an NBA/NHL input; on any other sport it is a leak (2026-10-27).
 REST_SPORTS = ("KXNBA", "KXNHL")
@@ -166,7 +172,12 @@ def candidate_skew(shadow: list[dict], since: datetime, min_edge: float = 0.03) 
     for series, dirs in groups.items():
         top = max(set(dirs), key=dirs.count)
         out.append(
-            {"series": series, "n": len(dirs), "top": top, "share": dirs.count(top) / len(dirs)}
+            {
+                "series": series,
+                "n": len(dirs),
+                "top": top,
+                "share": dirs.count(top) / len(dirs),
+            }
         )
     out.sort(key=lambda r: (-r["share"], -r["n"]))
     return out
@@ -203,7 +214,10 @@ def context_leaks(shadow: list[dict], since: datetime, log_days: int = 7) -> dic
             and (_iso(r.get("observed_at")) or since) >= since
         }
     )
-    cutoff = max((datetime.now() - timedelta(days=log_days)).strftime("%Y-%m-%d"), REST_LEAK_FIXED)
+    cutoff = max(
+        (datetime.now() - timedelta(days=log_days)).strftime("%Y-%m-%d"),
+        REST_LEAK_FIXED,
+    )
     log_hits: dict[str, int] = defaultdict(int)
     pat = re.compile(r"Rest day signal for (KX[A-Z0-9]+)-")
     for f in glob.glob(str(ROOT / "logs" / "edge_detector_*.log")):
@@ -289,6 +303,80 @@ def unfitted_stdevs() -> list[str]:
     return out
 
 
+# ── 6. Money by category, books, log noise (review battery B1, B3, B6, B7) ────
+# The deep pass has no shell, so every number it cites has to be computed here.
+
+
+def taker_fee(contracts: float, price: float) -> float:
+    """Kalshi taker fee, rounded up per order: ceil(0.07 x C x P x (1-P)) cents."""
+    return math.ceil(round(0.07 * contracts * price * (1 - price) * 100, 6)) / 100
+
+
+def money_by_category(settlements: list[dict], since: datetime | None) -> list[dict]:
+    """Stake, net P&L and fees per category; recorded fees next to the taker formula."""
+    groups: dict[str, dict] = defaultdict(
+        lambda: {"n": 0, "stake": 0.0, "pnl": 0.0, "fees": 0.0, "taker_fees": 0.0}
+    )
+    for s in settlements:
+        c = float(s.get("contracts") or 0)
+        settled = _iso(s.get("settled_at"))
+        if c <= 0 or (since and (settled is None or settled < since)):
+            continue
+        g = groups[s.get("category") or "?"]
+        g["n"] += 1
+        g["stake"] += float(s.get("cost") or 0)
+        g["pnl"] += float(s.get("net_pnl") or 0)
+        g["fees"] += float(s.get("fees") or 0)
+        g["taker_fees"] += taker_fee(c, float(s.get("market_price_at_entry") or 0))
+    return [{"category": k, **v} for k, v in sorted(groups.items())]
+
+
+def book_coverage() -> dict:
+    """Bookmaker keys in the cached odds vs BOOK_WEIGHTS (B3).
+
+    A weighted book that never arrives makes its weight inert; a key with no
+    weight is the Odds API adding a book, priced at DEFAULT_BOOK_WEIGHT.
+    """
+    import edge_detector as ed
+
+    seen: dict[str, int] = defaultdict(int)
+    for f in ODDS_DIR.glob("*.json"):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        events = d.get("events", []) if isinstance(d, dict) else d
+        for e in events if isinstance(events, list) else []:
+            for b in e.get("bookmakers") or []:
+                seen[b.get("key")] += 1
+    return {
+        "seen": dict(sorted(seen.items(), key=lambda kv: -kv[1])),
+        "weighted_missing": sorted(k for k in ed.BOOK_WEIGHTS if k not in seen),
+        "unweighted": sorted(k for k in seen if k and k not in ed.BOOK_WEIGHTS),
+    }
+
+
+def log_noise(days: int = 7, top: int = 8) -> list[dict]:
+    """WARNING/ERROR lines per log (B7): thousands of benign ones hide the real ones."""
+    cutoff = datetime.now().timestamp() - days * 86400
+    counts: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    # ponytail: counts every line of a log touched in the window, old lines of an
+    # append-only log included; parse line timestamps if that ever misleads.
+    for f in (ROOT / "logs").glob("*.log"):
+        if f.stat().st_mtime < cutoff:
+            continue
+        c = counts[re.sub(r"_?\d{4}-\d{2}-\d{2}", "", f.stem)]
+        with open(f, encoding="utf-8", errors="ignore") as fh:
+            for line in fh:
+                if "WARNING" in line:
+                    c[0] += 1
+                elif "ERROR" in line:
+                    c[1] += 1
+    rows = [{"log": k, "warnings": w, "errors": e} for k, (w, e) in counts.items() if w or e]
+    rows.sort(key=lambda r: -(r["warnings"] + r["errors"]))
+    return rows[:top]
+
+
 # ── Report ────────────────────────────────────────────────────────────────────
 
 
@@ -307,6 +395,9 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
     health = order_health(trades, since_recent)
     drift = latest_drift()
     unfit = unfitted_stdevs()
+    money = money_by_category(settlements, since)
+    books = book_coverage()
+    noise = log_noise()
 
     def live_floor(series: str) -> float | None:
         cat = next((c for c in ("SPREAD", "TOTAL", "GAME") if series.endswith(c)), "GAME").lower()
@@ -346,6 +437,11 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
         )
     if not drift:
         flags.append("No drift probe found -- coverage unverified")
+    if books["unweighted"]:
+        flags.append(
+            f"Odds API sends book(s) with no `BOOK_WEIGHTS` entry (default weight): "
+            f"{', '.join(books['unweighted'])}"
+        )
 
     status = WARN if flags else OK
     L = [
@@ -434,6 +530,39 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
     L += ["", "## Stdevs never fitted (calibration file equals code fallback)", ""]
     L += [f"- `{u}`" for u in unfit] or ["- None."]
 
+    L += [
+        "",
+        f"## Money by category ({days}d settled)",
+        "",
+        "Taker fee is the `ceil(0.07 x C x P x (1-P))` ceiling; recorded fees below it are maker",
+        "fills or missing fee stamps.",
+        "",
+        "| Category | n | Stake | Net P&L | ROI | Fees recorded | Fees at taker rate | Taker % of stake |",  # noqa: E501
+        "|:--|--:|--:|--:|--:|--:|--:|--:|",
+    ]
+    keys = ("n", "stake", "pnl", "fees", "taker_fees")
+    total = {"category": "**all**", **{k: sum(m[k] for m in money) for k in keys}}
+    for r in money + ([total] if money else []):
+        st = r["stake"]
+        L.append(
+            f"| {r['category']} | {r['n']} | ${st:,.2f} | ${r['pnl']:+,.2f} "
+            f"| {r['pnl'] / st if st else 0:+.1%} | ${r['fees']:,.2f} | ${r['taker_fees']:,.2f} "
+            f"| {r['taker_fees'] / st if st else 0:.1%} |"
+        )
+
+    L += ["", "## Bookmakers in the cached odds", ""]
+    L.append(
+        "- Seen: " + (", ".join(f"{k} {v}" for k, v in books["seen"].items()) or "none cached")
+    )
+    L.append("- In `BOOK_WEIGHTS`, never seen: " + (", ".join(books["weighted_missing"]) or "none"))
+    L.append("- Seen, no weight: " + (", ".join(books["unweighted"]) or "none"))
+
+    L += ["", "## Log noise (logs touched in the last 7 days)", ""]
+    L += ["| Log | WARNING lines | ERROR lines |", "|:--|--:|--:|"]
+    L += [f"| {r['log']} | {r['warnings']:,} | {r['errors']:,} |" for r in noise] or [
+        "| (none) | | |"
+    ]
+
     payload = {
         "status": status,
         "flags": flags,
@@ -443,6 +572,9 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
         "leaks": leaks,
         "orders": health,
         "unfitted": unfit,
+        "money": money,
+        "books": books,
+        "log_noise": noise,
     }
     return status, "\n".join(L) + "\n", payload
 
@@ -467,8 +599,30 @@ words. If nothing is wrong, say so in two lines.
 """
 
 
-def run_analysis(status: str, md_path: Path, json_path: Path, timeout: int = 1200) -> str:
-    prompt = ANALYSIS_PROMPT.format(status=status, md=md_path, js=json_path)
+DEEP_PROMPT = """You are the weekly scheduled run of /betting-logic-review. Read
+skills/betting-logic-review/SKILL.md and follow its ground rules, reading pass and Output
+format, with these differences:
+
+- You have Read, Grep and Glob only: no shell, no writes. The Verification Battery already
+  ran; its numbers are in {md} and {js} (B1 fees and B6 P&L in "Money by category", B2
+  orders, B3 bookmakers, B7 log noise, B9 coverage, B10 context scoping, B11 candidate
+  skew). Read the code for B4, B5 and B8. Every number you cite must come from a file you
+  read; if you can't verify a claim, list it under "Skipped / not reviewed".
+- Kalshi and the Odds API change often. Read the newest reports/Maintenance/drift/drift_*.md
+  and check that the fields and endpoints it names are still what the code reads.
+- Start from the newest docs/my-documents/repo-reviews/*-betting-logic-review.md and carry
+  its open findings over, saying which are now fixed and how you confirmed it.
+- This pass did not run the test suite; say so in the scope line.
+- Print the complete report to stdout and nothing else, starting with the line
+  "# Edge-Radar Betting-Logic Review -- {date}". A script saves it. Never suggest a
+  command that places an order or moves money.
+"""
+
+REVIEW_HEADING = "## Betting-logic review"  # also a lead section in the Sunday email
+
+
+def _agent_pass(prompt: str, timeout: int, max_turns: int) -> tuple[str, str]:
+    """(output, error): exactly one is empty."""
     try:
         # ER-09: through agent_cli, so Read/Grep/Glob are the only tools that exist.
         # A bare `--allowedTools` only pre-approved them; anything else the user's
@@ -479,14 +633,67 @@ def run_analysis(status: str, md_path: Path, json_path: Path, timeout: int = 120
             timeout=timeout,
             model="opus",  # reads the live book; see AUTOMATION_GUIDE model table
             allow_tools=["Read", "Grep", "Glob"],
-            max_turns=40,
+            max_turns=max_turns,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
-        return f"## Analysis\n\n_Analysis pass failed: {e}_\n"
+        return "", str(e)
     out = (proc.stdout or "").strip()
     if proc.returncode != 0 or not out:
-        return f"## Analysis\n\n_Analysis pass failed (exit {proc.returncode})._\n"
-    return out + "\n"
+        return "", f"exit {proc.returncode}"
+    return out + "\n", ""
+
+
+def run_analysis(status: str, md_path: Path, json_path: Path, timeout: int = 1200) -> str:
+    prompt = ANALYSIS_PROMPT.format(status=status, md=md_path, js=json_path)
+    out, err = _agent_pass(prompt, timeout, max_turns=40)
+    return out or f"## Analysis\n\n_Analysis pass failed ({err})._\n"
+
+
+def run_deep(md_path: Path, json_path: Path, stamp: str) -> tuple[str, str]:
+    """The full review as markdown, or ("", why it failed)."""
+    prompt = DEEP_PROMPT.format(md=md_path, js=json_path, date=stamp)
+    # 40 min: Weekly-Analysis has a 1h ExecutionTimeLimit and runs a report after this.
+    out, err = _agent_pass(prompt, timeout=2400, max_turns=150)
+    if out and not out.startswith("# "):
+        return "", "output did not start with the report title"
+    return out, err
+
+
+def review_headline(review: str) -> str:
+    m = re.search(r"^## Summary\s*\n+\s*[-*] (.+)$", review, re.M)
+    return (m.group(1) if m else "See report.").replace("|", "/").strip()
+
+
+def index_with_row(index: str, stamp: str, headline: str) -> str:
+    """The folder README with this date's review row first (replacing a same-day row)."""
+    mark = f"| {stamp} | [Betting-logic review]("
+    row = f"{mark}{stamp}-betting-logic-review.md) | Weekly scheduled pass | {headline} |"
+    lines = [ln for ln in index.splitlines() if not ln.startswith(mark)]
+    for i, ln in enumerate(lines):
+        if ln.startswith("| Date | Report |"):
+            lines.insert(i + 2, row)  # below the header and its separator
+            break
+    return "\n".join(lines) + "\n"
+
+
+def review_digest(review: str, path: Path) -> str:
+    """Summary + Issues of the review, nested under one heading for the email."""
+    parts = re.split(r"(?m)^(?=## )", review)
+    keep = [p.replace("## ", "### ", 1) for p in parts if p.startswith(("## Summary", "## Issues"))]
+    rel = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path
+    return f"{REVIEW_HEADING}\n\nFull report: `{rel}`\n\n" + "".join(keep)
+
+
+def save_review(review: str, stamp: str) -> Path:
+    """One report per day (the skill's rule) plus its row in the folder index."""
+    REVIEW_DIR.mkdir(parents=True, exist_ok=True)
+    path = REVIEW_DIR / f"{stamp}-betting-logic-review.md"
+    path.write_text(review, encoding="utf-8")
+    index = REVIEW_DIR / "README.md"
+    if index.exists():
+        text = index_with_row(index.read_text(encoding="utf-8"), stamp, review_headline(review))
+        index.write_text(text, encoding="utf-8")
+    return path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -496,9 +703,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--recent", type=int, default=14, help="candidate/order window")
     ap.add_argument(
         "--analyze",
-        choices=("never", "auto", "always"),
+        choices=("never", "auto", "always", "deep"),
         default="never",
-        help="append a read-only claude -p pass (auto = only when flagged)",
+        help="append a read-only claude -p pass (auto = only when flagged; deep = the full "
+        "/betting-logic-review, saved to docs/my-documents/repo-reviews/)",
     )
     a = ap.parse_args(argv)
 
@@ -511,7 +719,14 @@ def main(argv: list[str] | None = None) -> int:
         json_path = REPORT_DIR / f"betting_audit_{stamp}.json"
         md_path.write_text(report, encoding="utf-8")
         json_path.write_text(json.dumps(payload, indent=1, default=str), encoding="utf-8")
-        if a.analyze == "always" or (a.analyze == "auto" and status != OK):
+        if a.analyze == "deep":  # covers the flags too, so no second pass
+            review, err = run_deep(md_path, json_path, stamp)
+            if review:
+                report += "\n" + review_digest(review, save_review(review, stamp))
+            else:
+                report += f"\n{REVIEW_HEADING}\n\n_Review pass failed ({err}); no report saved._\n"
+            md_path.write_text(report, encoding="utf-8")
+        elif a.analyze == "always" or (a.analyze == "auto" and status != OK):
             report += "\n" + run_analysis(status, md_path, json_path)
             md_path.write_text(report, encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")

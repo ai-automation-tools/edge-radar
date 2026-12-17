@@ -135,7 +135,7 @@ LEADS = {
     "weekly-analysis": (
         "reports/Maintenance/betting-audit",
         "betting_audit_*.md",
-        ("## Flags", "## Analysis", "## Recommended actions"),
+        ("## Flags", "## Analysis", "## Recommended actions", "## Betting-logic review"),
     ),
 }
 

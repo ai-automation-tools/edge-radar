@@ -66,8 +66,10 @@ Background on the math, if a finding needs it: [Kelly sizing](references/kelly-c
 ## Verification Battery
 
 **Start with the weekly audit.** `Weekly-Analysis` (Sun 11:45 PM) already runs the
-mechanical half of this battery across every sport. Run it fresh and read its flags
-before anything else:
+mechanical half of this battery across every sport, and since 2026-12-17 a read-only
+pass of this whole skill (`betting_audit.py --analyze deep`) that saves a dated report
+here every Sunday. A hand run reads that report first. Run the audit fresh and read its
+flags before anything else:
 
 ```bash
 python scripts/backtest/betting_audit.py            # add --save to keep it
