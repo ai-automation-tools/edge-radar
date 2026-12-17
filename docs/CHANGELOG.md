@@ -2,6 +2,19 @@
 
 ---
 
+## 2026-12-16 -- AGENTS.md slimmed; two live-money rules written down
+
+- `AGENTS.md` 295 -> 147 lines. Added the two boundaries that only a Claude Code hook or the workspace
+  seat held: an agent session never runs an order trigger (`--execute`, `--go`, `--send-it`,
+  `--mode execute`, `--verify-eligibility`, `create_order`, `intra_exchange_transfer`), and this
+  checkout is the live fleet, so no branch switches, resets or stopped jobs here. Also written down:
+  `data/KILL`, Mike merges every PR, and don't edit `.env`/`.env.<profile>`/`keys/`.
+- Cut: *What's Live*, *Project Structure*, *Stack*, the *Output Standards* template (nothing read it),
+  most of *Common Commands*. The *Risk Limits* block now lives only in `.env.example`; the full
+  sizing, scoring, venue and hard-stop lines moved word for word into `docs/RULES-RATIONALE.md`.
+- `test_gate_lab_defaults_match_risk_limits` reads `.env.example`. The `--budget ... --execute`
+  recipe moved into README's *Command Recipes*. No rule changed.
+
 ## 2026-12-16 -- Scoring coverage: same-day name collisions, gate-aware top-N
 
 - `find_market_event` treated a match as yes/no, so Kalshi "Alabama at South Florida" also matched

@@ -151,7 +151,7 @@ def test_pipeline_has_seven_steps() -> None:
 
 
 def test_gate_lab_defaults_match_risk_limits(public: str) -> None:
-    text = AGENTS_MD.read_text(encoding="utf-8")
+    text = (ROOT / ".env.example").read_text(encoding="utf-8")
     defaults = {
         "feeRate": re.search(r"^KALSHI_FEE_RATE=([0-9.]+)", text, re.M).group(1),
         "maxEdge": re.search(r"^MAX_EDGE=([0-9.]+)", text, re.M).group(1),
@@ -167,7 +167,7 @@ def test_gate_lab_defaults_match_risk_limits(public: str) -> None:
         assert found, key
         assert float(found.group(1)) == float(
             value
-        ), f"{key}: lab {found.group(1)} vs AGENTS.md {value}"
+        ), f"{key}: lab {found.group(1)} vs .env.example {value}"
 
 
 # ── Quick start: every command the terminal shows is one the README or AGENTS.md documents ──
