@@ -22,6 +22,18 @@ of #1). Each fix comes with a test that fails on the old code.
   fitted) can be fitted per S21c. The floor itself (0.05 operator override, revert trigger met: 25 overs, -17.6%)
   is an operator `.env` call and is unchanged here.
 
+## 2026-12-17 -- Weekly betting-logic review, scheduled
+
+- `/betting-logic-review` had been run by hand 4 times (08-25, 10-26, 10-27, 11-17) while the weekly audit
+  returned WARN 8 weeks of 8, so the Claude pass ran anyway but only on the flags. `Weekly-Analysis` now runs
+  `betting_audit.py --save --analyze deep`: the full skill every Sunday, still `Read,Grep,Glob` only (ER-09),
+  capped at 40 min. The script saves `docs/my-documents/repo-reviews/<date>-betting-logic-review.md`, adds the
+  README row, and puts the Summary and Issues in the Sunday email (`## Betting-logic review` lead section).
+- The pass has no shell, so the battery's remaining data checks moved into the audit: B1/B6 stake, P&L and
+  fees by category (recorded vs the taker formula), B3 bookmakers seen vs `BOOK_WEIGHTS`, B7 warning counts per
+  log. New flag: a book the Odds API sends with no weight. On live data: 83 settled in 60d, +6.3% ROI, taker
+  fees 4.3% of stake; no unweighted books.
+
 ## 2026-12-16 -- AGENTS.md slimmed; two live-money rules written down
 
 - `AGENTS.md` 295 -> 147 lines. Added the two boundaries that only a Claude Code hook or the workspace
