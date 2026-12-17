@@ -616,6 +616,16 @@ format, with these differences:
 - Print the complete report to stdout and nothing else, starting with the line
   "# Edge-Radar Betting-Logic Review -- {date}". A script saves it. Never suggest a
   command that places an order or moves money.
+- End the report with a section "## Autofix candidates" holding one ```json block: a
+  list of at most 3 objects {{"finding": "#<n> <short title>", "files": [...], "fix":
+  "...", "test": "..."}}. A separate job hands each one to an unattended fix session
+  that opens a draft PR, so list only findings that are verified, have a concrete code
+  fix with a test that would fail on today's code, and touch only these files:
+{allowed}
+  Never list a `.env` or tuned-parameter change (floors, stdevs, Kelly), a refit, or
+  anything an operator decides. Skip findings these open fix PRs already cover:
+{open_prs}
+  Write `[]` if nothing qualifies.
 """
 
 REVIEW_HEADING = "## Betting-logic review"  # also a lead section in the Sunday email
@@ -651,7 +661,13 @@ def run_analysis(status: str, md_path: Path, json_path: Path, timeout: int = 120
 
 def run_deep(md_path: Path, json_path: Path, stamp: str) -> tuple[str, str]:
     """The full review as markdown, or ("", why it failed)."""
-    prompt = DEEP_PROMPT.format(md=md_path, js=json_path, date=stamp)
+    import review_autofix as ra  # the fix stage owns the allowlist and the PR prefix
+
+    open_prs = "\n".join(f"    - {p['title']}" for p in ra.open_fix_prs()) or "    (none)"
+    allowed = "\n".join(f"    {p}" for p in ra.ALLOWED_PATHS) + "\n    tests/"
+    prompt = DEEP_PROMPT.format(
+        md=md_path, js=json_path, date=stamp, allowed=allowed, open_prs=open_prs
+    )
     # 40 min: Weekly-Analysis has a 1h ExecutionTimeLimit and runs a report after this.
     out, err = _agent_pass(prompt, timeout=2400, max_turns=150)
     if out and not out.startswith("# "):
@@ -682,6 +698,29 @@ def review_digest(review: str, path: Path) -> str:
     keep = [p.replace("## ", "### ", 1) for p in parts if p.startswith(("## Summary", "## Issues"))]
     rel = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path
     return f"{REVIEW_HEADING}\n\nFull report: `{rel}`\n\n" + "".join(keep)
+
+
+def autofix_candidates(review: str) -> list[dict] | None:
+    """The review's "## Autofix candidates" JSON list; None if missing or malformed."""
+    m = re.search(r"^## Autofix candidates.*?```(?:json)?\s*\n(.*?)```", review, re.M | re.S)
+    if not m:
+        return None
+    try:
+        cands = json.loads(m.group(1))
+    except ValueError:
+        return None
+    return [c for c in cands if isinstance(c, dict)] if isinstance(cands, list) else None
+
+
+def save_candidates(review: str, review_path: Path, stamp: str) -> Path:
+    """For review_autofix.py (Weekly-Review-Fix, Mon 01:00)."""
+    cands = autofix_candidates(review)
+    path = REPORT_DIR / f"autofix_candidates_{stamp}.json"
+    payload = {"review": str(review_path), "candidates": cands or []}
+    if cands is None:
+        payload["error"] = "no parseable '## Autofix candidates' block in the review"
+    path.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    return path
 
 
 def save_review(review: str, stamp: str) -> Path:
@@ -722,7 +761,9 @@ def main(argv: list[str] | None = None) -> int:
         if a.analyze == "deep":  # covers the flags too, so no second pass
             review, err = run_deep(md_path, json_path, stamp)
             if review:
-                report += "\n" + review_digest(review, save_review(review, stamp))
+                saved = save_review(review, stamp)
+                save_candidates(review, saved, stamp)
+                report += "\n" + review_digest(review, saved)
             else:
                 report += f"\n{REVIEW_HEADING}\n\n_Review pass failed ({err}); no report saved._\n"
             md_path.write_text(report, encoding="utf-8")
