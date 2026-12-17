@@ -8,7 +8,7 @@
     "output": "docs/diagrams/betting-data-flow.html",
     "repository": {
       "url": "https://github.com/ai-automation-tools/edge-radar.git",
-      "revision": "9344f605301fdb92503b3846506613ae25fe029a"
+      "revision": "4b0b8b3506439d6e3db4f83edbccf7a76a2cdbc4"
     }
   },
   "stages": [
@@ -39,8 +39,8 @@
       "sources": [
         {
           "path": "scripts/kalshi/edge_detector.py",
-          "line": 2659,
-          "end_line": 2696
+          "line": 2672,
+          "end_line": 2709
         }
       ]
     },
@@ -69,8 +69,8 @@
       "sources": [
         {
           "path": "scripts/kalshi/edge_detector.py",
-          "line": 2758,
-          "end_line": 2831
+          "line": 2771,
+          "end_line": 2844
         }
       ]
     },
@@ -84,8 +84,8 @@
       "sources": [
         {
           "path": "scripts/kalshi/edge_detector.py",
-          "line": 2850,
-          "end_line": 2860
+          "line": 2863,
+          "end_line": 2873
         }
       ]
     },
@@ -99,8 +99,8 @@
       "sources": [
         {
           "path": "scripts/kalshi/edge_detector.py",
-          "line": 2702,
-          "end_line": 2734
+          "line": 2715,
+          "end_line": 2747
         }
       ]
     },
@@ -129,8 +129,8 @@
       "sources": [
         {
           "path": "scripts/kalshi/edge_detector.py",
-          "line": 2241,
-          "end_line": 2296
+          "line": 2254,
+          "end_line": 2309
         },
         {
           "path": "scripts/kalshi/edge_detector.py",
