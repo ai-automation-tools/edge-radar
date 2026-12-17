@@ -120,6 +120,30 @@ settled, or errored orders; a "dark" sport in the latest drift probe; a bookmake
 The review pass is `claude -p` restricted to `Read,Grep,Glob`. It never edits code or `.env` and never places
 orders. Born from the 2026-10-26/27 manual reviews (*CHANGELOG 2026-10-27*). `/betting-logic-review` starts from this report.
 
+### Weekly review fix (`Weekly-Review-Fix`, Mon 1:00 AM PT)
+
+The fix half of the weekly review: Sunday's review checks (read-only), Monday's task fixes. `review_autofix.bat`
+runs `scripts/backtest/review_autofix.py` on the review's `## Autofix candidates` (at most 3, saved as
+`reports/Maintenance/betting-audit/autofix_candidates_<date>.json`). Each candidate gets one `opus` session in a
+throwaway worktree, and only a fix that passes every gate becomes a **draft** PR `review-fix/<date>-<n>` into
+`mike_desktop`:
+
+- paths on the allowlist only (`ALLOWED_PATHS`: pricing/matching code, drift probe, audit, shadow book, tests),
+  never the executor, the Kalshi client, `app/config.py`, `.env` or a `.bat`; no deletes, no new source files;
+- a source change **and** a test, and the changed tests must **fail on the old source**;
+- test count not reduced and the full suite green (one retry with the failure).
+
+Containment is `drift_autofix.py`'s (ER-04): reads scoped to the worktree, tests run with no `.env`, no
+credentials and `DRY_RUN=true`. Nothing merges itself. It skips when 3 `review-fix/*` PRs are already open, and
+the Sunday review is told which findings open PRs already cover. Operator calls (`.env`, floors, stdev fits)
+are never candidates; they stay in the review for Mike.
+
+| Property | Value |
+|:--|:--|
+| **Report** | `reports/Maintenance/betting-audit/review_autofix_<date>.md` (rejected diffs beside it as `.rejected.patch`); log `logs/review_autofix.log` |
+| **Email** | Second action: `render_report_email.py review-fix` (status OK when every candidate became a PR, WARN otherwise) |
+| **Cost** | Up to 3 `opus` sessions a week, 25 min each at most; 2-hour task limit |
+
 ### 1. `Integration-Drift-Check` — Daily 4:15 AM PT (7:15 AM ET)
 
 | Property | Value |

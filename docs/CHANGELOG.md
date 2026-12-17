@@ -2,6 +2,24 @@
 
 ---
 
+## 2026-12-17 -- Weekly-Review-Fix: draft PRs for the review's code findings
+
+- The Sunday review stays read-only (check); a separate Monday 01:00 task fixes (`Weekly-Review-Fix`,
+  `scripts/backtest/review_autofix.py`, `review_autofix.bat`). The review now ends with an `## Autofix
+  candidates` JSON list (at most 3, code-only, verified), saved as
+  `reports/Maintenance/betting-audit/autofix_candidates_<date>.json`.
+- Per candidate, an `opus` session edits a throwaway worktree with drift_autofix's containment (ER-04: reads
+  scoped to the worktree, tests run with no `.env` or credentials and `DRY_RUN=true`). Deterministic gates
+  decide whether a **draft** PR (`review-fix/<date>-<n>`) exists: allowlisted paths only (pricing/matching code,
+  drift probe, audit, shadow book, tests; never the executor, Kalshi client, `app/config.py`, `.env`, `.bat`); a
+  source change plus a test; **the changed tests must fail on the old source**; test count not reduced; full
+  suite green; one retry. Nothing merges itself. With 3 review-fix PRs already open it skips; the review is told
+  which findings open PRs already cover. Report and email: `review_autofix_<date>.md`, preset `review-fix`.
+- Rule change (AGENTS.md, RULES-RATIONALE M1): `Weekly-Review-Fix` may open draft `review-fix/*` PRs, like
+  `Integration-Drift-Check`'s `drift-fix/*`.
+- Smoke-tested without a model: a scripted fix whose test fails on the old code passed every gate; one whose
+  test passed on the old code was rejected.
+
 ## 2026-12-17 -- Fixes from the first weekly betting-logic review
 
 From `docs/my-documents/repo-reviews/2026-12-17-betting-logic-review.md` (#2, #3, #7, plus the shadow-book half

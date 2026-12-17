@@ -115,6 +115,7 @@ scripts/schedulers/*/*
 !scripts/schedulers/maintenance/drift_check.bat
 !scripts/schedulers/maintenance/odds_keys.bat
 !scripts/schedulers/maintenance/reconcile.bat
+!scripts/schedulers/maintenance/review_autofix.bat
 !scripts/schedulers/maintenance/shadow_book.bat
 !scripts/schedulers/maintenance/weekly_analysis.bat
 scripts/schedulers/automation/__pycache__/

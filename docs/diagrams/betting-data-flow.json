@@ -8,7 +8,7 @@
     "output": "docs/diagrams/betting-data-flow.html",
     "repository": {
       "url": "https://github.com/ai-automation-tools/edge-radar.git",
-      "revision": "ffcf8ffcfb0221aed733eeefecdb2aaffde5561f"
+      "revision": "9344f605301fdb92503b3846506613ae25fe029a"
     }
   },
   "stages": [
@@ -84,8 +84,8 @@
       "sources": [
         {
           "path": "scripts/kalshi/edge_detector.py",
-          "line": 2847,
-          "end_line": 2863
+          "line": 2850,
+          "end_line": 2860
         }
       ]
     },

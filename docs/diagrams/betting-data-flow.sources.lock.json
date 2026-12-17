@@ -1,7 +1,7 @@
 {
-  "revision": "ffcf8ffcfb0221aed733eeefecdb2aaffde5561f",
+  "revision": "9344f605301fdb92503b3846506613ae25fe029a",
   "files": {
-    "scripts/kalshi/edge_detector.py": "284db6f04ebafae4bd1f75aae17d23fe05859a49",
+    "scripts/kalshi/edge_detector.py": "dc1adf5768c9bf0da7c610574ab94941651a678f",
     "scripts/kalshi/kalshi_client.py": "9e434d92cd6ef2f8ae1cfe5cb84fd4665cd0c41c",
     "scripts/kalshi/kalshi_executor.py": "a391b4d9aaacb8704a4bf16647c0d565b9ec33d3",
     "scripts/kalshi/kalshi_settler.py": "b9c35348ebad392e336ea680560e85e7bb35e1d2",

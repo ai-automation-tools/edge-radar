@@ -115,6 +115,14 @@ PRESETS = {
         "email_drift_check.log",
         None,
     ),
+    "review-fix": (
+        "reports/Maintenance/betting-audit",
+        "review_autofix_*.md",
+        "Review Fix",
+        "review-fix",
+        "email_review_fix.log",
+        None,
+    ),
 }
 
 # ER-07: each execute .bat appends its scan output and `exit code N` here. Every
