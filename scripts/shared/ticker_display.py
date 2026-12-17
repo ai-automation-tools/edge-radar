@@ -183,6 +183,10 @@ _SPORT_PREFIXES = {
     "KXNFL": "nfl",
     "KXNCAABB": "ncaab",
     "KXNCAAMB": "ncaab",
+    # Women's college basketball is its own sport (S1: no settled history, so it
+    # needs its own pilot floor). Unmapped until 2026-12-17, it traded on the global
+    # floor in the shared "unknown" exposure segment.
+    "KXNCAAWB": "ncaawb",
     "KXNCAAF": "ncaaf",
     "KXSOCCER": "soccer",
     # European leagues share one floor knob, MIN_EDGE_THRESHOLD_SOCCER.
@@ -223,6 +227,7 @@ _SPORT_DISPLAY = {
     "nhl": "NHL",
     "nfl": "NFL",
     "ncaab": "NCAAB",
+    "ncaawb": "NCAAW",
     "ncaaf": "NCAAF",
     "soccer": "Soccer",
     "mls": "MLS",

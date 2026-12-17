@@ -62,6 +62,10 @@ REQUIRED_FIELDS = (
     "no_ask_dollars",
     "yes_bid_dollars",
     "rules_primary",
+    # Gate 3.6 reads it via liquidity_details(); if Kalshi drops it, _fp_float makes
+    # every market 0 volume and MIN_MARKET_VOLUME_24H > 0 rejects them all, silently.
+    # Present on 945/945 live markets across 5 series on 2026-12-17.
+    "volume_24h_fp",
 )
 SCORED_CATEGORIES = ("game", "spread", "total")
 # League/format filler that should never end up inside a team name. Not

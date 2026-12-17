@@ -44,6 +44,10 @@ REM   python scripts\backtest\shadow_book.py review --sport nhl --save
 REM   python scripts\backtest\shadow_book.py review --sport ncaab --save
 .venv\Scripts\python.exe scripts\backtest\shadow_book.py collect --filter KXNHLSPREAD >> logs\shadow_book.log 2>&1
 .venv\Scripts\python.exe scripts\backtest\shadow_book.py collect --filter KXNCAAMBSPREAD >> logs\shadow_book.log 2>&1
+REM 2026-12-17: NHL totals, pre-gate. 25 live overs went 13-12 (-17.6%) under the
+REM 0.05 operator floor, and total_stdev.icehockey_nhl=2.2 was never fitted (S21c:
+REM fit on these rows, never on the placed bets).
+.venv\Scripts\python.exe scripts\backtest\shadow_book.py collect --filter KXNHLTOTAL >> logs\shadow_book.log 2>&1
 REM 2026-10-27: European soccer (pilot 0.08, spreads off). Never scored before -- the
 REM series prefixes were wrong -- so it has no settled history to judge the pilot by.
 REM   python scripts\backtest\shadow_book.py review --sport epl --save  (or laliga/ucl/seriea/bundesliga/ligue1)
