@@ -1967,6 +1967,19 @@ def _extract_home_team_abbr(ticker: str) -> str | None:
     if not match:
         return None
     matchup = match.group(1)
+    # A 5-char matchup is 3+2 (VANSJ) or 2+3 (NJBOS). Split on the sport's own
+    # team codes; the blind last-2 read NJBOS as "OS", so rest, sharp, weather
+    # and pitcher lookups all missed. (2026-12-17 review #1.)
+    if len(matchup) == 5:
+        from ticker_display import _SPORT_TEAM_MAPS, _detect_sport
+        from sports_weather import NFL_VENUES
+
+        sport = _detect_sport(ticker)
+        codes = NFL_VENUES if sport == "nfl" else _SPORT_TEAM_MAPS.get(sport, {})
+        two_three = matchup[:2] in codes and matchup[2:] in codes
+        three_two = matchup[:3] in codes and matchup[3:] in codes
+        if two_three and not three_two:
+            return matchup[2:]
     # Home team is the last 2-3 characters (common abbreviation length)
     if len(matchup) >= 4:
         return matchup[-3:] if len(matchup) >= 6 else matchup[-2:]
