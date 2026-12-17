@@ -2056,11 +2056,22 @@ def _event_has_matchup(event: dict, team_a: str, team_b: str) -> bool:
     Requires each Kalshi team to match a *different* side of the event, so a
     single shared city/word can't satisfy both.
     """
+    return _matchup_strength(event, team_a, team_b) > 0
+
+
+def _matchup_strength(event: dict, team_a: str, team_b: str) -> int:
+    """Combined name-match strength of the event against {team_a, team_b}, 0 if
+    either side fails. Ranks same-day collisions: Kalshi "Alabama vs South
+    Florida" loosely matches "Alabama St @ West Florida" (substring + shared
+    "florida" nickname) but scores lower than the real game."""
     home = event.get("home_team", "") or ""
     away = event.get("away_team", "") or ""
-    return (_team_match(home, team_a) and _team_match(away, team_b)) or (
-        _team_match(away, team_a) and _team_match(home, team_b)
-    )
+    best = 0
+    for x, y in ((home, away), (away, home)):
+        sa, sb = _team_match_strength(x, team_a), _team_match_strength(y, team_b)
+        if sa and sb:
+            best = max(best, sa + sb)
+    return best
 
 
 _LOOSE_DATE_ODDS_PREFIXES = ("tennis_", "mma_", "boxing_")
@@ -2168,6 +2179,11 @@ def find_market_event(market: dict, events: list) -> dict | None:
     gdate = _extract_game_date(ticker)
     if gdate:
         same_day = [e for e in candidates if _commence_et_date(e) == gdate]
+        if len(same_day) > 1:
+            # A loose name collision (Alabama/Alabama St) is outranked by the real
+            # game; a true doubleheader ties and still refuses below.
+            top = max(_matchup_strength(e, team_a, team_b) for e in same_day)
+            same_day = [e for e in same_day if _matchup_strength(e, team_a, team_b) == top]
         if len(same_day) == 1:
             return same_day[0]
         log.warning(
@@ -2922,8 +2938,15 @@ def scan_all_markets(
     if max_per_game is not None:
         opportunities = _cap_per_game(opportunities, max_per_game=max_per_game)
 
-    # Re-sort by composite score for final ranking
-    opportunities.sort(key=lambda o: o.composite_score, reverse=True)
+    # Final ranking: rows that clear every static gate first, then composite.
+    # Plain composite let 1-5c "30% edge" rows the price floor rejects anyway
+    # fill all top_n slots, so a bettable 9% edge at rank 21+ was never sized.
+    # Same key as bracket dedup (preflight_gate_status). Lazy: circular import.
+    from kalshi_executor import preflight_gate_status
+
+    opportunities.sort(
+        key=lambda o: (preflight_gate_status(o) == "ok", o.composite_score), reverse=True
+    )
     return opportunities[:top_n]
 
 

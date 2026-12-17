@@ -786,6 +786,38 @@ class TestFindMarketEvent:
         )  # Jun 3 20:30 ET
         assert find_market_event(game1, [ev]) is ev
 
+    def test_same_day_name_collision_picks_stronger_match(self):
+        # 2026-12-16 feed: "Alabama at South Florida" also loosely matched
+        # "Alabama St @ West Florida" at the same tip, so both NCAAB games went
+        # unscored as ambiguous. The exact-name event must win, both ways round.
+        def mkt(ticker, a, b):
+            return {
+                "ticker": ticker,
+                "rules_primary": f"If over 150.5 points are scored in the {a} at {b} "
+                "men's college basketball game originally scheduled for Dec 16, 2026, "
+                "then the market resolves to Yes.",
+            }
+
+        real = _h2h_event(
+            "Alabama Crimson Tide", "South Florida Bulls", 2, 2, "2026-12-17T00:00:00Z"
+        )
+        other = _h2h_event(
+            "Alabama St Hornets", "West Florida Argonauts", 2, 2, "2026-12-17T00:00:00Z"
+        )
+        feed = [other, real]
+        assert (
+            find_market_event(
+                mkt("KXNCAAMBTOTAL-26DEC16ALAUSF-150", "Alabama", "South Florida"), feed
+            )
+            is real
+        )
+        assert (
+            find_market_event(
+                mkt("KXNCAAMBTOTAL-26DEC16ALSTUWFL-150", "Alabama St.", "West Florida"), feed
+            )
+            is other
+        )
+
 
 class TestDetectEdgeGameContamination:
     """End-to-end regression: the scenario that produced the bogus +15% /
