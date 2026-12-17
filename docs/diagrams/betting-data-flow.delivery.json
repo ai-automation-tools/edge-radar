@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "e6311cc2-be5c-4f7f-b81d-35498999efa0",
+  "receiptId": "217c89a3-e2c7-4da5-851d-1f975f6d1432",
   "status": "current",
   "command": "deliver",
   "type": "dataflow",
-  "input": "D:\\AI_Agents\\Projects\\Mikes_AI_Lab\\Repos\\AI-Automation-Tools\\Live_Apps\\edge-radar\\docs\\diagrams\\betting-data-flow.json",
-  "output": "D:\\AI_Agents\\Projects\\Mikes_AI_Lab\\Repos\\AI-Automation-Tools\\Live_Apps\\edge-radar\\docs\\diagrams\\betting-data-flow.html",
+  "input": "D:\\AI_Agents\\Projects\\Mike_Finance\\Repos\\edge-radar\\docs\\diagrams\\betting-data-flow.json",
+  "output": "D:\\AI_Agents\\Projects\\Mike_Finance\\Repos\\edge-radar\\docs\\diagrams\\betting-data-flow.html",
   "specification": {
-    "sha256": "6f1a6c66c453b4c377d592f9b35536bbccfa2e9e0a026f7c7fec52d08f553475",
+    "sha256": "be0f7c331e60f2d52837f664cdefe79636fb5485bef8338dcd88075e9417801c",
     "bytes": 12073
   },
   "artifact": {
-    "sha256": "c5fb9f19e3669f5a35fd4f24326da4e0940df2cac290376076ada6e177d37883",
+    "sha256": "82c7e2ec3a169e9ed71474d0246a687fbeffbf75be4c130ff1f0c22259e142bc",
     "bytes": 844768
   }
 }
