@@ -60,6 +60,7 @@ MIN_N = 8  # smallest series/side sample worth a z-score
 Z_FLAG = -1.5  # wins this many sigma under the model's own expectation
 SKEW_FLAG = 0.90  # pre-gate candidates this one-directional
 SKEW_MIN_N = 20
+DRIFT_MAX_AGE_DAYS = 2  # an older probe says nothing about coverage today
 
 OK, WARN = "OK", "WARN"
 
@@ -284,6 +285,16 @@ def latest_drift() -> dict:
     return d
 
 
+def drift_age_days(drift: dict, now: datetime) -> int | None:
+    """Whole days between the probe's filename date and now's local date."""
+    m = re.search(r"\d{4}-\d{2}-\d{2}", drift.get("_file") or "")
+    try:
+        # integration_drift.py stamps the name with the local date
+        return (now.astimezone().date() - datetime.fromisoformat(m.group()).date()).days
+    except (AttributeError, ValueError):
+        return None
+
+
 def unfitted_stdevs() -> list[str]:
     """Calibration-file entries identical to the code fallback -- never fitted."""
     import edge_detector as ed
@@ -394,6 +405,7 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
     leaks = context_leaks(shadow, since_recent)
     health = order_health(trades, since_recent)
     drift = latest_drift()
+    drift_age = drift_age_days(drift, now)
     unfit = unfitted_stdevs()
     money = money_by_category(settlements, since)
     books = book_coverage()
@@ -437,6 +449,11 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
         )
     if not drift:
         flags.append("No drift probe found -- coverage unverified")
+    elif drift_age is not None and drift_age > DRIFT_MAX_AGE_DAYS:
+        flags.append(
+            f"Latest drift probe `{drift['_file']}` is {drift_age} days old -- "
+            f"coverage unverified since then"
+        )
     if books["unweighted"]:
         flags.append(
             f"Odds API sends book(s) with no `BOOK_WEIGHTS` entry (default weight): "
@@ -514,8 +531,10 @@ def build(now: datetime, days: int = 60, recent: int = 14) -> tuple[str, str, di
     L += ["", "## Coverage (latest drift probe)", ""]
     if drift:
         flagged = [s for s in drift.get("series", []) if s.get("level") != OK]
+        age = "age unknown" if drift_age is None else f"{drift_age}d old"
         L.append(
-            f"- `{drift['_file']}`: status {drift.get('status')}, {len(drift.get('series', []))} "
+            f"- `{drift['_file']}` ({age}): status {drift.get('status')}, "
+            f"{len(drift.get('series', []))} "
             f"series probed, {len(flagged)} flagged, {len(drift.get('dark') or [])} dark sport(s)"
         )
         L.append("- Empty series: " + (", ".join(sorted(drift.get("empty") or [])) or "none"))

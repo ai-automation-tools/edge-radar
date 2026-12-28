@@ -119,6 +119,41 @@ def test_order_health_flags_post_kickoff_and_feeless_settled_rows():
     assert h["zero_fee_filled"] == ["B"]
 
 
+def test_drift_age_comes_from_the_probe_filename():
+    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    assert ba.drift_age_days({"_file": "drift_2026-12-21.json"}, now) == 6
+    assert ba.drift_age_days({"_file": "drift_latest.json"}, now) is None
+    assert ba.drift_age_days({"_file": "drift_2026-13-45.json"}, now) is None
+    assert ba.drift_age_days({}, now) is None
+
+
+def test_stale_drift_probe_is_flagged_not_reported_as_current(monkeypatch):
+    # The probe crashed 12-22 to 12-25; the 12-27 audit still read 12-21 as current.
+    now = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+    for name in ("load_settlement_log", "load_trade_log", "load_shadow"):
+        monkeypatch.setattr(ba, name, lambda: [])
+    monkeypatch.setattr(ba, "_floors", lambda: {})
+    monkeypatch.setattr(ba, "unfitted_stdevs", lambda: [])
+    monkeypatch.setattr(ba, "log_noise", lambda: [])
+    monkeypatch.setattr(ba, "context_leaks", lambda *a: {"shadow": [], "log": {}})
+    monkeypatch.setattr(
+        ba, "book_coverage", lambda: {"seen": {}, "weighted_missing": [], "unweighted": []}
+    )
+
+    def audit(file):
+        monkeypatch.setattr(ba, "latest_drift", lambda: {"status": "OK", "_file": file})
+        return ba.build(now)
+
+    status, report, payload = audit("drift_2026-12-21.json")
+    assert status == ba.WARN
+    assert any("drift_2026-12-21" in f and "6 days old" in f for f in payload["flags"])
+    assert "`drift_2026-12-21.json` (6d old)" in report
+
+    status, report, payload = audit("drift_2026-12-27.json")
+    assert (status, payload["flags"]) == (ba.OK, [])
+    assert "`drift_2026-12-27.json` (0d old)" in report
+
+
 def test_taker_fee_rounds_up_per_order():
     assert ba.taker_fee(10, 0.50) == 0.18  # 0.175 -> 18c
     assert ba.taker_fee(100, 0.50) == 1.75  # exact: no float creep to 1.76
