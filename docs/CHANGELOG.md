@@ -2,6 +2,14 @@
 
 ---
 
+## 2026-12-28 -- Home team on MLB tickers with a start time (Weekly-Review-Fix #439)
+
+- MLB tickers put an HHMM start before the matchup and `G1`/`G2` after it on doubleheaders, so
+  `_extract_home_team_abbr` ran its length checks on `2140TEXAZ` and returned `XAZ`. It now drops both first.
+  `ticker_display.MLB_TEAMS` gains Kalshi's `AZ` and `ATH`. Test:
+  `test_home_team_when_the_ticker_carries_a_start_time`.
+- Diagram re-pinned: the fix moved five `edge_detector.py` citations down 2 lines.
+
 ## 2026-12-17 -- Home team on 2+3-letter matchups (first Weekly-Review-Fix PR)
 
 - `_extract_home_team_abbr` took the last two letters of a 5-letter matchup, so `SJNYI` gave `YI` and `NJBOS`
