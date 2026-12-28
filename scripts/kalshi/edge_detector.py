@@ -1962,8 +1962,10 @@ def _extract_home_team_abbr(ticker: str) -> str | None:
     The second team abbreviation (last 2-3 chars of the matchup) is typically
     the home team. This is a heuristic — Kalshi doesn't explicitly label home/away.
     """
-    # Extract the matchup segment: e.g., "KCSF" from KXNFLTOTAL-26SEP21KCSF-42
-    match = re.search(r"\d{2}[A-Z]{3}\d{2}(\w+)-", ticker)
+    # Extract the matchup segment: e.g., "KCSF" from KXNFLTOTAL-26SEP21KCSF-42.
+    # MLB puts an HHMM start before it and G1/G2 after it on doubleheaders; left in,
+    # they defeat the length checks below (2140TEXAZ read "XAZ"). 2026-12-28 review #3.
+    match = re.search(r"\d{2}[A-Z]{3}\d{2}(?:\d{4})?(\w+?)(?:G\d)?-", ticker)
     if not match:
         return None
     matchup = match.group(1)

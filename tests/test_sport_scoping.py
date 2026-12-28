@@ -144,6 +144,19 @@ def test_home_team_on_two_plus_three_letter_matchups():
     assert ed._extract_home_team_abbr("KXNFLTOTAL-26SEP21KCSF-42") == "SF"
 
 
+def test_home_team_when_the_ticker_carries_a_start_time():
+    """2026-12-28 review #3: MLB tickers put HHMM before the matchup (and G1/G2 after
+    it on doubleheaders), so the length checks saw 2140TEXAZ and took "XAZ"."""
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP112140TEXAZ-13") == "AZ"
+    assert ed._extract_home_team_abbr("KXMLBSPREAD-26SEP252215LADSF-LAD4") == "SF"
+    assert ed._extract_home_team_abbr("KXMLBSPREAD-26SEP251805CHCBOSG2-BOS3") == "BOS"
+    # 2+3 and 3+3 were already right and stay right; 2+3 now needs both codes known.
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP222040AZCOL-15") == "COL"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP111910KCBOS-12") == "BOS"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP112205SDATH-9") == "ATH"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP012138NYYLAA-11") == "LAA"
+
+
 def test_drift_check_flags_sport_with_odds_but_no_series(monkeypatch, tmp_path):
     """The dead European prefixes sat in "Context: no open markets" all season.
     A sport whose every series is empty while the books list games is now WARN."""

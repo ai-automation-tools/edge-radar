@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo
 
 MLB_TEAMS = {
     "ARI": "Arizona",
+    "AZ": "Arizona",  # Kalshi's code
+    "ATH": "Athletics",  # Kalshi's code since the move from Oakland
     "ATL": "Atlanta",
     "BAL": "Baltimore",
     "BOS": "Boston",
