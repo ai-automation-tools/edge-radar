@@ -13,6 +13,11 @@
 
 Credentials are **not shared** between environments. Separate accounts, separate keys.
 
+**Keep these shared hosts.** Kalshi's `external-api.*` trading hosts stop accepting REST `GET`s
+(Demo 2026-12-28, production 2027-01-14 3:00 AM ET); reads there move to `external-api-read.*`.
+The shared hosts above need no change
+([changelog](https://docs.kalshi.com/changelog)).
+
 ---
 
 ## API Keys
