@@ -2,6 +2,13 @@
 
 ---
 
+## 2026-12-28 -- Upstream check: filelock bumped; Kalshi lookback and Node 20 queued
+
+- `filelock` 4.3.0 -> 4.7.0 in both locks, past two low-severity advisories
+  (GHSA-fc9f-wpf7-548x, GHSA-wr33-425q-xc9r).
+- Queued **K4** (Kalshi fills and settled-positions lookback 60 -> 35 days, money path) and the
+  GitHub Actions Node 20 bump. The API reference now says to keep the shared Kalshi host.
+
 ## 2026-12-16 -- AGENTS.md slimmed; two live-money rules written down
 
 - `AGENTS.md` 295 -> 147 lines. Added the two boundaries that only a Claude Code hook or the workspace
