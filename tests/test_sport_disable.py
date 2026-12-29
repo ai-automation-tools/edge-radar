@@ -51,6 +51,13 @@ class TestEverySportCanBeOverridden:
         assert _detect_sport("KXWCSPREAD-26JUN10ARGBRA-ARG2") == "worldcup"
         assert "worldcup" in _SUPPORTED_SPORTS
 
+    def test_womens_college_basketball_has_its_own_floor(self, monkeypatch):
+        # 2026-12-17 review #2: KXNCAAWB matched no prefix, so it bet on the global floor.
+        assert _detect_sport("KXNCAAWBGAME-26DEC10VILLMARQ-MARQ") == "ncaawb"
+        assert _detect_sport("KXNCAAMBGAME-26DEC10VILLMARQ-MARQ") == "ncaab"
+        monkeypatch.setenv("MIN_EDGE_THRESHOLD_NCAAWB", "0.08")
+        assert PerSportOverrides.from_env().min_edge.get("ncaawb") == 0.08
+
     def test_override_is_read_for_a_previously_orphaned_sport(self, monkeypatch):
         monkeypatch.setenv("MIN_EDGE_THRESHOLD_WORLDCUP", "1.0")
         assert PerSportOverrides.from_env().min_edge.get("worldcup") == 1.0

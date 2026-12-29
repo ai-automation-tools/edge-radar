@@ -181,7 +181,10 @@ Standing rules — do not reverse them without new settled evidence.
   result versus how many were fetched. `Integration-Drift-Check` (daily 4:15 AM) does this
   per series against a stored rules-wording baseline. On a flag it may open a **draft** PR
   (`drift-fix/<date>`) with a verified fix. Review it like any PR; nothing merges itself.
-  *CHANGELOG 2026-10-03 (M1).*
+  *CHANGELOG 2026-10-03 (M1).* `Weekly-Review-Fix` (Mon 01:00) does the same for the weekly
+  betting-logic review's code findings: draft `review-fix/<date>-<n>` PRs, each only if its new
+  test fails on the old code and the suite passes, never touching `.env`, `.bat` files, the
+  executor, the Kalshi client or `app/config.py`. *CHANGELOG 2026-12-17.*
 - **`won` is whether the PREDICTION was right, never whether the row profited.**
   `calculate_pnl` returned `revenue > cost`, which collapses to `0 > 0` on a zero-fill
   row, so every resting order that settled was logged as a loss whatever the outcome.
@@ -367,7 +370,7 @@ detail (function names, knob names, mechanics) stays on record next to its evide
 - **A 100% one-sided book is a diagnostic, not a parameter fit.** Solve a parameter on the pre-gate population, never on the bets the gate selected. **Never refit NCAAF `margin_stdev` down to 9.5.** *S21, S21c.*
 - **Lowering a nominal floor is not lowering the effective one:** the fee is added. Check the price band and count of what would actually be bet before lifting a floor. *S21c.*
 - **An unknown `--filter` matches zero markets** (only a NOTE says so). Fix filter bugs in code, never in a `.bat`; a job's flags live in its `.bat` and its template in `scripts/schedulers/automation/build_cronsole_registry.py` (rerun it; `site/registry/` is generated). *S21c.*
-- **"No opportunities" means something only if the markets were scored:** compare detector results to markets fetched. `Integration-Drift-Check` may open a **draft** `drift-fix/<date>` PR; nothing merges itself. *M1.*
+- **"No opportunities" means something only if the markets were scored:** compare detector results to markets fetched. `Integration-Drift-Check` may open a **draft** `drift-fix/<date>` PR, and `Weekly-Review-Fix` draft `review-fix/<date>-<n>` PRs; nothing merges itself. *M1.*
 - **`won` is whether the PREDICTION was right, never whether the row profited.** *S21.*
 - **Gate 4.8 reads the Odds API start time, not the ticker.** It fails open, so `daily_summary.load_post_kickoff_orders()` reports proven vs suspected post-kickoff orders. *S23, S23b.*
 - **Never hold both sides of one game (Gate 6b).** Sides come from the trade log joined on `order_id`, never the venue payload (v2 reports orders YES-side); resting orders count. Gate 6 is series-scoped: `MAX_PER_EVENT=2` is per series per game. *S22.*

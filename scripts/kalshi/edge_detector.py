@@ -1962,11 +1962,26 @@ def _extract_home_team_abbr(ticker: str) -> str | None:
     The second team abbreviation (last 2-3 chars of the matchup) is typically
     the home team. This is a heuristic — Kalshi doesn't explicitly label home/away.
     """
-    # Extract the matchup segment: e.g., "KCSF" from KXNFLTOTAL-26SEP21KCSF-42
-    match = re.search(r"\d{2}[A-Z]{3}\d{2}(\w+)-", ticker)
+    # Extract the matchup segment: e.g., "KCSF" from KXNFLTOTAL-26SEP21KCSF-42.
+    # MLB puts an HHMM start before it and G1/G2 after it on doubleheaders; left in,
+    # they defeat the length checks below (2140TEXAZ read "XAZ"). 2026-12-28 review #3.
+    match = re.search(r"\d{2}[A-Z]{3}\d{2}(?:\d{4})?(\w+?)(?:G\d)?-", ticker)
     if not match:
         return None
     matchup = match.group(1)
+    # A 5-char matchup is 3+2 (VANSJ) or 2+3 (NJBOS). Split on the sport's own
+    # team codes; the blind last-2 read NJBOS as "OS", so rest, sharp, weather
+    # and pitcher lookups all missed. (2026-12-17 review #1.)
+    if len(matchup) == 5:
+        from ticker_display import _SPORT_TEAM_MAPS, _detect_sport
+        from sports_weather import NFL_VENUES
+
+        sport = _detect_sport(ticker)
+        codes = NFL_VENUES if sport == "nfl" else _SPORT_TEAM_MAPS.get(sport, {})
+        two_three = matchup[:2] in codes and matchup[2:] in codes
+        three_two = matchup[:3] in codes and matchup[3:] in codes
+        if two_three and not three_two:
+            return matchup[2:]
     # Home team is the last 2-3 characters (common abbreviation length)
     if len(matchup) >= 4:
         return matchup[-3:] if len(matchup) >= 6 else matchup[-2:]
@@ -2842,25 +2857,22 @@ def scan_all_markets(
         return rest_cache.get((sport_key, game_date, home.upper()))
 
     # Helper: fetch weather data for outdoor sports (NFL, MLB)
-    weather_cache: dict[str, dict | None] = {}
+    # Keyed by (sport, date, home) like rest_cache, with the sport check before the
+    # lookup. A flat home key handed an NFL spread's PIT weather (stdev +0.1..+0.5)
+    # to a later NHL total at PIT, and one date's weather to another. 2026-12-17.
+    weather_cache: dict[tuple[str, str, str], dict | None] = {}
 
     def _weather_for_market(ticker: str) -> dict | None:
-        home = _extract_home_team_abbr(ticker)
-        if not home:
-            return None
-        if home in weather_cache:
-            return weather_cache[home]
         sport = _sport_from_ticker(ticker)
         if sport not in ("americanfootball_nfl", "americanfootball_ncaaf", "baseball_mlb"):
-            weather_cache[home] = None
             return None
-        game_date = _extract_game_date(ticker)
-        if not game_date:
-            weather_cache[home] = None
+        home, game_date = _extract_home_team_abbr(ticker), _extract_game_date(ticker)
+        if not home or not game_date:
             return None
-        data = get_game_weather(home, sport, game_date)
-        weather_cache[home] = data
-        return data
+        key = (sport, game_date, home.upper())
+        if key not in weather_cache:
+            weather_cache[key] = get_game_weather(home, sport, game_date)
+        return weather_cache[key]
 
     # Game outcomes
     for m in categorized.get("game", []):

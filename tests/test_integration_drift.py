@@ -15,6 +15,7 @@ def _game(ticker, team, rules):
         "yes_ask_dollars": "0.50",
         "no_ask_dollars": "0.51",
         "yes_bid_dollars": "0.49",
+        "volume_24h_fp": "120.00",
     }
 
 
@@ -65,6 +66,13 @@ def test_unknown_wording_fails_parse():
 def test_missing_field_fails():
     slate = _slate("If X wins the {a} vs {b} professional football game")
     del slate[0]["yes_ask_dollars"]
+    assert probe_series("KXNFLGAME", slate, EVENTS)["level"] == FAIL
+
+
+def test_missing_volume_fails():
+    # 2026-12-17 review #7: without it Gate 3.6 reads 0 volume on every market.
+    slate = _slate("If X wins the {a} vs {b} professional football game")
+    del slate[0]["volume_24h_fp"]
     assert probe_series("KXNFLGAME", slate, EVENTS)["level"] == FAIL
 
 

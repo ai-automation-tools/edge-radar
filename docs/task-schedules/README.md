@@ -94,24 +94,55 @@ The scheduled `.bat` wrappers live under `scripts/schedulers/` and are tracked (
 
 ### Weekly betting audit (inside `Weekly-Analysis`, Sun 11:45 PM PT)
 
-`weekly_analysis.bat` runs `scripts/backtest/betting_audit.py --save --analyze auto` **before** the 7-day
-performance report, and the `weekly-analysis` email opens with the audit's status, **Flags** and (when flagged)
-**Analysis** sections, then the full performance report. One Sunday email, not two.
+`weekly_analysis.bat` runs `scripts/backtest/betting_audit.py --save --analyze deep` **before** the 7-day
+performance report, and the `weekly-analysis` email opens with the audit's status, **Flags** and the weekly
+**Betting-logic review** (its Summary and Issues), then the full performance report. One Sunday email, not two.
 
-The Analysis pass is a headless session through `scripts/shared/agent_cli.py` in which only `Read`, `Grep` and
+Since 2026-12-17 the model pass is the full `/betting-logic-review` every week, flagged or not (it found issues
+faster than a monthly hand-run could, and the Kalshi API changes often). It follows `skills/betting-logic-review/SKILL.md`,
+reads the latest drift report, carries over the last review's open findings, and the script saves it as
+`docs/my-documents/repo-reviews/<date>-betting-logic-review.md` with a row in that folder's README. Capped at 40 min
+to fit the task's 1-hour limit. A failed pass says so in the email and saves nothing.
+
+The review pass is a headless session through `scripts/shared/agent_cli.py` in which only `Read`, `Grep` and
 `Glob` exist (ER-09). Every unattended session goes through `agent_cli`, which refuses to start one without an
 allowlist unless the caller passes `unrestricted=True` by name.
 
 | Property | Value |
 |:--|:--|
-| **Report** | `reports/Maintenance/betting-audit/betting_audit_<date>.md` (+ `.json`); log `logs/betting_audit.log` |
-| **Cost** | Deterministic and local (settlement/trade logs, shadow book, detector logs, latest drift JSON). No Kalshi or Odds API calls. Model only when flagged |
+| **Report** | `reports/Maintenance/betting-audit/betting_audit_<date>.md` (+ `.json`); review `docs/my-documents/repo-reviews/<date>-betting-logic-review.md`; log `logs/betting_audit.log` |
+| **Cost** | Battery is deterministic and local (settlement/trade logs, shadow book, logs, odds cache, latest drift JSON); no Kalshi or Odds API calls. One `opus` review pass per week |
 
 **Flags:** a live series/side whose wins trail the model by ≥1.5σ over 60d (n ≥ 8); a series whose pre-gate
 candidates are ≥90% one direction (n ≥ 20, 14d); rest-day data on any non-NBA/NHL market; post-kickoff, fee-less
-settled, or errored orders; a "dark" sport in the latest drift probe. The analysis pass is `claude -p` restricted to
-`Read,Grep,Glob`. It never edits code or `.env` and never places orders. Born from the 2026-10-26/27 manual reviews
-(*CHANGELOG 2026-10-27*). `/betting-logic-review` starts from this report.
+settled, or errored orders; a "dark" sport in the latest drift probe; a bookmaker the Odds API sends with no
+`BOOK_WEIGHTS` entry. Also tabled (B1/B6/B7): stake, P&L and fees by category, books seen, log warning counts.
+The review pass is `claude -p` restricted to `Read,Grep,Glob`. It never edits code or `.env` and never places
+orders. Born from the 2026-10-26/27 manual reviews (*CHANGELOG 2026-10-27*). `/betting-logic-review` starts from this report.
+
+### Weekly review fix (`Weekly-Review-Fix`, Mon 1:00 AM PT)
+
+The fix half of the weekly review: Sunday's review checks (read-only), Monday's task fixes. `review_autofix.bat`
+runs `scripts/backtest/review_autofix.py` on the review's `## Autofix candidates` (at most 3, saved as
+`reports/Maintenance/betting-audit/autofix_candidates_<date>.json`). Each candidate gets one `opus` session in a
+throwaway worktree, and only a fix that passes every gate becomes a **draft** PR `review-fix/<date>-<n>` into
+`mike_desktop`:
+
+- paths on the allowlist only (`ALLOWED_PATHS`: pricing/matching code, drift probe, audit, shadow book, tests),
+  never the executor, the Kalshi client, `app/config.py`, `.env` or a `.bat`; no deletes, no new source files;
+- a source change **and** a test, and the changed tests must **fail on the old source**;
+- test count not reduced and the full suite green (one retry with the failure).
+
+Containment is `drift_autofix.py`'s (ER-04): reads scoped to the worktree, tests run with no `.env`, no
+credentials and `DRY_RUN=true`. Nothing merges itself. It skips when 3 `review-fix/*` PRs are already open, and
+the Sunday review is told which findings open PRs already cover. Operator calls (`.env`, floors, stdev fits)
+are never candidates; they stay in the review for Mike.
+
+| Property | Value |
+|:--|:--|
+| **Report** | `reports/Maintenance/betting-audit/review_autofix_<date>.md` (rejected diffs beside it as `.rejected.patch`); log `logs/review_autofix.log` |
+| **Email** | Second action: `render_report_email.py review-fix` (status OK when every candidate became a PR, WARN otherwise) |
+| **Cost** | Up to 3 `opus` sessions a week, 25 min each at most; 2-hour task limit |
 
 ### 1. `Integration-Drift-Check` — Daily 4:15 AM PT (7:15 AM ET)
 

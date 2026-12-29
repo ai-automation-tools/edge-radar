@@ -22,7 +22,8 @@ in all three places. Don't reverse one without new settled evidence.
   environment, or the order would break a platform's terms. Code also caps one position at 10% of bankroll
   (`HARD_STOP_POSITION_PCT`, B3) and rejects spreads over 5% (Gate 3.6, L2).
 - Mike merges every PR in this repo; no sweep touches it. `Integration-Drift-Check` may open a **draft**
-  `drift-fix/<date>` PR. Nothing on the money path merges itself.
+  `drift-fix/<date>` PR, and `Weekly-Review-Fix` draft `review-fix/<date>-<n>` PRs. Nothing on the money
+  path merges itself.
 - Code defaults and every knob are in `.env.example` (typed and validated in `app/config.py`). The live `.env`
   overrides several. Run `python scripts/doctor.py` before quoting any limit.
 - **Config is read at import.** `kalshi_executor.py` snapshots every threshold into module globals. The CLI

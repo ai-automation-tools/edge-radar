@@ -2,6 +2,75 @@
 
 ---
 
+## 2026-12-28 -- Home team on MLB tickers with a start time (Weekly-Review-Fix #439)
+
+- MLB tickers put an HHMM start before the matchup and `G1`/`G2` after it on doubleheaders, so
+  `_extract_home_team_abbr` ran its length checks on `2140TEXAZ` and returned `XAZ`. It now drops both first.
+  `ticker_display.MLB_TEAMS` gains Kalshi's `AZ` and `ATH`. Test:
+  `test_home_team_when_the_ticker_carries_a_start_time`.
+- Diagram re-pinned: the fix moved five `edge_detector.py` citations down 2 lines.
+
+## 2026-12-17 -- Home team on 2+3-letter matchups (first Weekly-Review-Fix PR)
+
+- `_extract_home_team_abbr` took the last two letters of a 5-letter matchup, so `SJNYI` gave `YI` and `NJBOS`
+  gave `OS`. The rest-day, sharp-money, weather and pitcher lookups for those games keyed on a team that doesn't
+  exist and found nothing. For 5-letter matchups it now checks the sport's team codes (NHL/NBA/MLB from
+  `ticker_display._SPORT_TEAM_MAPS`, NFL from `sports_weather.NFL_VENUES`) and returns the 3-letter home code when
+  the 2+3 split is valid. If a 3+2 split is also valid it keeps the old answer. Other lengths and sports with no
+  code list are unchanged. Test: `test_home_team_on_two_plus_three_letter_matchups`.
+- Found by the weekly review (2026-12-17, #1 High) and fixed by `Weekly-Review-Fix`, the first draft PR it opened
+  (#438). Diagram re-pinned by hand: the fix moved five `edge_detector.py` citations down 13 lines.
+
+## 2026-12-17 -- Weekly-Review-Fix: draft PRs for the review's code findings
+
+- The Sunday review stays read-only (check); a separate Monday 01:00 task fixes (`Weekly-Review-Fix`,
+  `scripts/backtest/review_autofix.py`, `review_autofix.bat`). The review now ends with an `## Autofix
+  candidates` JSON list (at most 3, code-only, verified), saved as
+  `reports/Maintenance/betting-audit/autofix_candidates_<date>.json`.
+- Per candidate, an `opus` session edits a throwaway worktree with drift_autofix's containment (ER-04: reads
+  scoped to the worktree, tests run with no `.env` or credentials and `DRY_RUN=true`). Deterministic gates
+  decide whether a **draft** PR (`review-fix/<date>-<n>`) exists: allowlisted paths only (pricing/matching code,
+  drift probe, audit, shadow book, tests; never the executor, Kalshi client, `app/config.py`, `.env`, `.bat`); a
+  source change plus a test; **the changed tests must fail on the old source**; test count not reduced; full
+  suite green; one retry. Nothing merges itself. With 3 review-fix PRs already open it skips; the review is told
+  which findings open PRs already cover. Report and email: `review_autofix_<date>.md`, preset `review-fix`.
+- Rule change (AGENTS.md, RULES-RATIONALE M1): `Weekly-Review-Fix` may open draft `review-fix/*` PRs, like
+  `Integration-Drift-Check`'s `drift-fix/*`.
+- Smoke-tested without a model: a scripted fix whose test fails on the old code passed every gate; one whose
+  test passed on the old code was rejected.
+
+## 2026-12-17 -- Fixes from the first weekly betting-logic review
+
+From `docs/my-documents/repo-reviews/2026-12-17-betting-logic-review.md` (#2, #3, #7, plus the shadow-book half
+of #1). Each fix comes with a test that fails on the old code.
+
+- **#3 Weather cache crossed sports and dates.** `_weather_for_market` keyed `weather_cache` by home team only and
+  looked it up before the outdoor-sport check. An NFL spread's PIT weather (+0.1..+0.5 stdev) reached a later NHL
+  total at PIT, and one date's weather reached another date. It is now keyed `(sport, date, home)` like `rest_cache`,
+  with the sport check first. Test: `test_weather_stays_in_its_own_sport_and_date`.
+- **#2 `KXNCAAWB*` (women's college basketball) mapped to `ncaawb`.** No prefix matched it, so its first live bet
+  (12-10, -$0.91) went in on the global floor and the shared `unknown` exposure segment. `MIN_EDGE_THRESHOLD_NCAAWB`
+  now works. **No pilot floor is set:** per S1 the operator sets one in the live `.env` (`.env.example` suggests
+  0.08). Until then it stays on the global floor, as before.
+- **#7 Drift check requires `volume_24h_fp`.** Gate 3.6 reads it. If it went missing, `_fp_float` would read 0 and
+  a nonzero `MIN_MARKET_VOLUME_24H` would reject every market with no alarm. It was present on 945/945 live markets
+  across 5 series today.
+- **#1 (part) `shadow_book.bat` collects `KXNHLTOTAL` pre-gate**, so `total_stdev.icehockey_nhl` (2.2, never
+  fitted) can be fitted per S21c. The floor itself (0.05 operator override, revert trigger met: 25 overs, -17.6%)
+  is an operator `.env` call and is unchanged here.
+
+## 2026-12-17 -- Weekly betting-logic review, scheduled
+
+- `/betting-logic-review` had been run by hand 4 times (08-25, 10-26, 10-27, 11-17) while the weekly audit
+  returned WARN 8 weeks of 8, so the Claude pass ran anyway but only on the flags. `Weekly-Analysis` now runs
+  `betting_audit.py --save --analyze deep`: the full skill every Sunday, still `Read,Grep,Glob` only (ER-09),
+  capped at 40 min. The script saves `docs/my-documents/repo-reviews/<date>-betting-logic-review.md`, adds the
+  README row, and puts the Summary and Issues in the Sunday email (`## Betting-logic review` lead section).
+- The pass has no shell, so the battery's remaining data checks moved into the audit: B1/B6 stake, P&L and
+  fees by category (recorded vs the taker formula), B3 bookmakers seen vs `BOOK_WEIGHTS`, B7 warning counts per
+  log. New flag: a book the Odds API sends with no weight. On live data: 83 settled in 60d, +6.3% ROI, taker
+  fees 4.3% of stake; no unweighted books.
+
 ## 2026-12-28 -- Upstream check: filelock bumped; Kalshi lookback and Node 20 queued
 
 - `filelock` 4.3.0 -> 4.7.0 in both locks, past two low-severity advisories

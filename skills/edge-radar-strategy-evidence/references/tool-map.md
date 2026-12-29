@@ -145,6 +145,7 @@ Full structure → [`launch-and-kill.md`](../../edge-radar-strategy-profiles/ref
 ```bash
 python scripts/backtest/betting_audit.py --save
 python scripts/backtest/betting_audit.py --save --analyze auto   # adds a read-only claude -p pass
+python scripts/backtest/betting_audit.py --save --analyze deep   # full /betting-logic-review (weekly job)
 ```
 
 Born from defects found only by hand: a sport scanned at zero markets all season (dead series

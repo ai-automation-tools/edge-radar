@@ -95,6 +95,68 @@ def test_rest_and_sharp_data_stay_in_their_own_sport_and_date(monkeypatch):
     assert seen["KXNHLTOTAL-26OCT28BOSDAL-6"]["sharp"] == {}
 
 
+def test_weather_stays_in_its_own_sport_and_date(monkeypatch):
+    """2026-12-17 review #3: weather_cache was keyed by home team alone and read
+    before the outdoor-sport check, so an NFL spread's PIT weather reached a later
+    NHL total at PIT, and one date's weather another's."""
+    seen = {}
+
+    class _Client:
+        def get_markets(self, series_ticker=None, **_):
+            return {"markets": [m for m in markets if m["ticker"].startswith(series_ticker)]}
+
+    def _capture(market, events, weather_data=None, **_):
+        seen[market["ticker"]] = weather_data
+
+    markets = [
+        {"ticker": "KXNFLSPREAD-26DEC14CLEPIT-PIT3"},
+        {"ticker": "KXNFLTOTAL-26DEC21BALPIT-44"},
+        {"ticker": "KXNHLTOTAL-26DEC14CHIPIT-6"},
+    ]
+    monkeypatch.setattr(ed, "get_current_key", lambda: "k")
+    monkeypatch.setattr(ed, "fetch_odds_api", lambda sport, markets=None: [])
+    monkeypatch.setattr(ed, "get_line_movement", lambda sport: [])
+    monkeypatch.setattr(ed, "prefetch_rest_data", lambda sport, gd: {})
+    monkeypatch.setattr(ed, "prefetch_mlb_pitchers", lambda gd: {})
+    monkeypatch.setattr(
+        ed, "get_game_weather", lambda home, sport, gd: {"home": home, "sport": sport, "date": gd}
+    )
+    monkeypatch.setattr(ed, "detect_edge_spread", _capture)
+    monkeypatch.setattr(ed, "detect_edge_total", _capture)
+    ed.scan_all_markets(_Client(), ticker_filter="KXNFLSPREAD,KXNFLTOTAL,KXNHLTOTAL")
+
+    assert seen["KXNFLSPREAD-26DEC14CLEPIT-PIT3"]["date"] == "2026-12-14"
+    assert seen["KXNFLTOTAL-26DEC21BALPIT-44"]["date"] == "2026-12-21"
+    assert seen["KXNHLTOTAL-26DEC14CHIPIT-6"] is None
+
+
+def test_home_team_on_two_plus_three_letter_matchups():
+    """2026-12-17 review #1: a 5-char matchup took its last 2 chars, so a 2-letter
+    away team at a 3-letter home team (SJNYI) gave "YI" and every rest, sharp,
+    weather and pitcher lookup missed."""
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26DEC04SJNYI-6") == "NYI"
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26DEC12NJBOS-6") == "BOS"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26JUL04SDLAD-8") == "LAD"
+    assert ed._extract_home_team_abbr("KXNFLTOTAL-26DEC14KCBUF-44") == "BUF"
+    # 3+2 and 3+3 are unchanged.
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26DEC14VANSJ-6") == "SJ"
+    assert ed._extract_home_team_abbr("KXNHLTOTAL-26NOV08VGKBUF-6") == "BUF"
+    assert ed._extract_home_team_abbr("KXNFLTOTAL-26SEP21KCSF-42") == "SF"
+
+
+def test_home_team_when_the_ticker_carries_a_start_time():
+    """2026-12-28 review #3: MLB tickers put HHMM before the matchup (and G1/G2 after
+    it on doubleheaders), so the length checks saw 2140TEXAZ and took "XAZ"."""
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP112140TEXAZ-13") == "AZ"
+    assert ed._extract_home_team_abbr("KXMLBSPREAD-26SEP252215LADSF-LAD4") == "SF"
+    assert ed._extract_home_team_abbr("KXMLBSPREAD-26SEP251805CHCBOSG2-BOS3") == "BOS"
+    # 2+3 and 3+3 were already right and stay right; 2+3 now needs both codes known.
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP222040AZCOL-15") == "COL"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP111910KCBOS-12") == "BOS"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP112205SDATH-9") == "ATH"
+    assert ed._extract_home_team_abbr("KXMLBTOTAL-26SEP012138NYYLAA-11") == "LAA"
+
+
 def test_drift_check_flags_sport_with_odds_but_no_series(monkeypatch, tmp_path):
     """The dead European prefixes sat in "Context: no open markets" all season.
     A sport whose every series is empty while the books list games is now WARN."""
